@@ -2,9 +2,10 @@
 
 Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu. Arkadaşlarınla aynı bağlantıyı paylaşarak 2–4 kişi online oynayabilirsin; kurulum, hesap açma veya sunucu yönetimi yok.
 
-**Canlı site:** https://birlikteizle.github.io/dilan-uno/
+**Canlı site:** https://dilanuno.github.io/
+**GitHub deposu:** https://github.com/dilanuno/dilanuno.github.io
 
-[![Testler](https://img.shields.io/badge/testler-35%20test%20%2B%202%20E2E-56d69a)](https://github.com/birlikteizle/dilan-uno/actions)
+[![Testler](https://img.shields.io/badge/testler-35%20test%20%2B%202%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6-646cff)](https://vite.dev/)
 [![WebRTC](https://img.shields.io/badge/online-PeerJS%20WebRTC-ff93b8)](https://peerjs.com/)
@@ -147,7 +148,7 @@ Depoda `.github/workflows/deploy.yml` hazır gelir:
 
 1. Değişiklikleri `main` dalına gönder.
 2. GitHub deposunda **Settings → Pages → Build and deployment → Source** olarak **GitHub Actions** seç.
-3. Workflow testleri ve derlemeyi çalıştırır, ardından siteyi `https://<kullanıcı>.github.io/dilan-uno/` adresine yayınlar.
+3. Workflow testleri ve derlemeyi çalıştırır, ardından siteyi yayınlar. Depo `dilanuno.github.io` adıyla yayınlandığı için site doğrudan **https://dilanuno.github.io/** adresindedir. Başka bir hesap/kullanıcı sitesi için adres `https://<kullanıcı>.github.io/` olur.
 
 Site statik olduğu için Netlify, Vercel veya Cloudflare Pages'te de aynı şekilde yayınlanabilir:
 
