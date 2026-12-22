@@ -213,13 +213,19 @@ export function hasActiveColor(hand: Card[], activeColor: CardColor): boolean {
   return hand.some((card) => card.color === activeColor);
 }
 
+function hasPlayableCard(room: RoomState, player: Player): boolean {
+  const top = topCard(room);
+  return player.hand.some((card) => isCardPlayable(card, top, room.activeColor));
+}
+
 /**
- * House rule: if a player has no card of the active color at the start of their turn,
- * they automatically draw until a card of that color arrives.
+ * House rule: whenever a player has no playable card at the start of their turn,
+ * they automatically draw cards until a playable card arrives (active color,
+ * matching number/action symbol, or a wild card).
  */
-function refillActiveColor(room: RoomState, player: Player): number {
+function refillUntilPlayable(room: RoomState, player: Player): number {
   let drawn = 0;
-  while (!hasActiveColor(player.hand, room.activeColor) && drawn < 100) {
+  while (!hasPlayableCard(room, player) && drawn < 100) {
     const card = drawOne(room);
     if (!card) break;
     player.hand.push(card);
@@ -229,28 +235,23 @@ function refillActiveColor(room: RoomState, player: Player): number {
 }
 
 /**
- * Prepares the current player's turn: automatic color refill, fresh 15 second deadline.
- * When the same player keeps the turn in a two-player game after an action card
- * (Skip, Reverse, +2, +4, Key), the turn is a continuation rather than a new turn,
- * so it does not trigger another automatic color refill. Otherwise action cards
- * would endlessly refill the player's own hand.
+ * Prepares the current player's turn: automatic draws while there is no playable
+ * card, then a fresh 15 second deadline. This also runs when the same player keeps
+ * the turn in a two-player game after an action card (Skip, Reverse, +2, +4, Key).
  */
-function beginTurn(room: RoomState, now: number, events: AnimationEvent[], allowRefill = true): void {
+function beginTurn(room: RoomState, now: number, events: AnimationEvent[]): void {
   const player = currentPlayer(room);
   if (!player) return;
 
-  // House rule: when the player has no card of the active color AND no other
-  // playable card (wild card, same number or same action symbol), they
-  // automatically draw until a card of the active color arrives. If they hold
-  // a wild card or a matching number/symbol, they are not stuck and may play it.
-  const top = topCard(room);
-  const hasMove = player.hand.some((card) => isCardPlayable(card, top, room.activeColor));
-  const drawn = allowRefill && !hasMove ? refillActiveColor(room, player) : 0;
+  // If the player already holds a playable card (wild, matching number/symbol
+  // or a card of the active color), nothing is drawn. Otherwise draw until the
+  // first playable card appears.
+  const drawn = refillUntilPlayable(room, player);
   room.turnDeadline = now + room.turnMs;
   if (drawn > 0) {
     addLog(
       room,
-      `${player.name} elinde ${COLOR_NAMES[room.activeColor]} renk yoktu ve oynayabileceği başka bir kart kalmadı; renk gelene kadar ${drawn} kart çekti.`,
+      `${player.name} oynayabileceği bir kart kalmadı; oynanabilir bir kart gelene kadar ${drawn} kart çekti.`,
       'draw',
     );
     room.lastMove = {
@@ -267,7 +268,6 @@ function beginTurn(room: RoomState, now: number, events: AnimationEvent[], allow
         playerId: player.id,
         playerName: player.name,
         count: drawn,
-        color: room.activeColor,
       }),
     );
   }
@@ -530,12 +530,10 @@ export function playCard(
     return ok(events);
   }
 
-  const previousIndex = room.currentIndex;
   room.currentIndex = mod(room.currentIndex + room.direction * steps, room.players.length);
   // With two players, Skip/Reverse/penalty cards advance two seats and bring the
-  // same player back. That continuation should not auto-refill the same hand.
-  const isContinuation = room.currentIndex === previousIndex;
-  beginTurn(room, now, events, !isContinuation);
+  // same player back; beginTurn still auto-draws if that player has no playable card.
+  beginTurn(room, now, events);
   return ok(events);
 }
 

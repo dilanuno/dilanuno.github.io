@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { COLOR_NAMES, REVEAL_MS, TURN_MS } from './game/constants';
+import { REVEAL_MS, TURN_MS } from './game/constants';
 import type { AnimationEvent, PlayOptions, PlayerProfile, PublicState } from './game/types';
 import type { RoomSession, SessionCallbacks, SessionStatus } from './net/session';
 import { createHostRoom, joinRoom } from './net/session';
@@ -71,9 +71,8 @@ export default function App() {
         );
       } else if (event.type === 'autoDraw') {
         sfx.draw();
-        const colorName = COLOR_NAMES[event.color] ?? event.color;
         notify(
-          `${event.playerName} elinde ${colorName} renk yoktu ve oynayabileceği kart kalmadı; renk gelene kadar ${event.count} kart çekti.`,
+          `${event.playerName} oynayabileceği bir kart kalmadı; oynanabilir bir kart gelene kadar ${event.count} kart çekti.`,
           'info',
         );
       }

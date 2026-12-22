@@ -17,8 +17,8 @@ export const RULE_SECTIONS: RuleSection[] = [
   },
   {
     icon: 'sparkles',
-    title: 'Otomatik renk çekme',
-    text: 'Sıra sana geldiğinde aktif renkte kartın yoksa ve oynayabileceğin başka bir kart da yoksa (joker ya da aynı sayı/sembol), aktif renk eline gelene kadar desteden otomatik kart çekersin. Elinde joker veya eşleşen bir kart varsa onu oynayabilirsin.',
+    title: 'Otomatik kart çekme',
+    text: 'Sıra sana geldiğinde elinde oynayabileceğin hiçbir kart yoksa (aktif renk, aynı sayı/sembol ya da joker) desteden oynanabilir bir kart gelene kadar otomatik kart çekersin. Bu kural, iki kişilik oyunda ek tur aldığında da geçerlidir.',
   },
   {
     icon: 'clock',
@@ -28,7 +28,7 @@ export const RULE_SECTIONS: RuleSection[] = [
   {
     icon: 'ban',
     title: 'Atla, Yön Değiştir, +2 ve +4',
-    text: 'Atla sıradaki oyuncuyu atlar. Yön Değiştir sıra yönünü tersine çevirir. +2 ve +4 sıradaki oyuncuya ceza kartı verir ve onu atlar. İki kişilik oyunda bu kartlar sırayı tekrar sana verir; bu ek tur otomatik renk çekmeyi yeniden tetiklemez, istersen elindeki başka bir kartı oynayabilir ya da desteden çekebilirsin.',
+    text: 'Atla sıradaki oyuncuyu atlar. Yön Değiştir sıra yönünü tersine çevirir. +2 ve +4 sıradaki oyuncuya ceza kartı verir ve onu atlar. İki kişilik oyunda bu kartlar sırayı tekrar sana verir; yeni turda oynayabileceğin kartın yoksa otomatik olarak kart çekersin.',
   },
   {
     icon: 'key',
@@ -80,8 +80,8 @@ export const HOME_FEATURES: FeatureItem[] = [
   },
   {
     badge: '⏱ 15 sn',
-    title: 'Otomatik hamle & renk çekme',
-    text: 'Aktif renk elinde yoksa ve oynayacak kartın kalmadıysa renk gelene kadar otomatik kart çekersin. Süre dolarsa sistem senin yerine oynar.',
+    title: 'Otomatik hamle & kart çekme',
+    text: 'Elinde oynanacak kart kalmadığında oynanabilir bir kart gelene kadar otomatik kart çekersin. Süre dolarsa sistem senin yerine oynar.',
     tone: 'green',
   },
 ];

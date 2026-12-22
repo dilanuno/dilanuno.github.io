@@ -5,7 +5,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 **Canlı site:** https://dilanuno.github.io/
 **GitHub deposu:** https://github.com/dilanuno/dilanuno.github.io
 
-[![Testler](https://img.shields.io/badge/testler-35%20test%20%2B%202%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
+[![Testler](https://img.shields.io/badge/testler-36%20test%20%2B%202%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6-646cff)](https://vite.dev/)
 [![WebRTC](https://img.shields.io/badge/online-PeerJS%20WebRTC-ff93b8)](https://peerjs.com/)
@@ -19,7 +19,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 - **112 kartlık özel deste** — 4 renk klasik UNO kartları (0–9, Atla, Yön Değiştir, +2), 4 Joker, 4 +4, **2 Anahtar Kartı** ve **2 Hogwarts Kartı**.
 - **🔑 Anahtar Kartı & Sandık** — Sol alttaki sandık yalnızca Anahtar Kartı ile açılır. Kartı oynayan oyuncu +4 cezası verir, rengi seçer; sandıktan asa yükselir, büyü patlaması yaşanır ve **10 saniye boyunca tüm rakiplerin kartlarını görür**. Gösterge çubuğu ve geri sayım eşlik eder; süre bitince kartlar yeniden gizlenir. İkinci anahtar asayı yeniden uyandırır ve sandığı ilk açanın adı korunur.
 - **🏰 Hogwarts Kartı** — Rakibini (2 kişilikte otomatik) ve yeni rengi seçersin. Senin elindeki tüm kartlarla rakibin elindeki tüm kartlar **havada uçarak** yer değiştirir: büyü çemberi, dönen işaretler, ışık hüzmeleri, kart uçuşları ve merkezî patlama. Sıra normal yönde devam eder.
-- **Otomatik renk çekme** — Sıra sana geldiğinde aktif renkte kartın yoksa ve oynayabileceğin başka bir kart da yoksa (joker veya aynı sayı/sembol), aktif renk eline gelene kadar desteden otomatik kart çekersin.
+- **Otomatik kart çekme** — Sıra sana geldiğinde elinde oynayabileceğin hiçbir kart yoksa (aktif renk, aynı sayı/sembol veya joker) desteden oynanabilir bir kart gelene kadar otomatik kart çekersin. Bu kural, iki kişilik oyunda ek tur aldığında da geçerlidir.
 - **15 saniyelik hamle barı** — Her oyuncunun hamlesi için 15 saniyelik renkli bir süre barı vardır. Süre dolarsa sistem otomatik hamle yapar: uygun bir kart oynar (öncelikle Atla/Yön, sonra eşleşen sayı, sonra ceza kartları), yoksa kart çekip pas geçer.
 - **2–4 kişilik online oda** — Oda kodu veya davet bağlantısıyla anında katılım. Puanlar yeni ellere taşınır, oda sahibi "Yeni El Başlat" ile rövanş başlatır.
 - **Kopmayan bağlantı** — Misafir oyuncu sayfayı yenilerse otomatik olarak aynı koltuğa ve aynı ele geri döner. Oda sahibi sekmesini kapatmadan önce tarayıcı uyarır.
@@ -55,8 +55,8 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 
 ### Ev kuralları (bu oyuna özel)
 
-- **Otomatik renk çekme:** Aktif renkte kartın yoksa ve oynayabileceğin başka bir kart da yoksa aktif renk eline gelene kadar otomatik kart çekersin. Elinde joker veya eşleşen sayı/sembol varsa onu oynayabilirsin.
-- **İki kişilik ek turlar:** Atla, Yön Değiştir, +2, +4 ve Anahtar iki kişilik oyunda sırayı tekrar sana verir. Bu ek tur "yeni tur" sayılmadığı için otomatik renk çekmeyi yeniden tetiklemez; elindeki başka bir kartı oynayabilir ya da desteden çekebilirsin.
+- **Otomatik kart çekme:** Sıra sana geldiğinde elinde oynayabileceğin hiçbir kart yoksa (aktif renk, aynı sayı/sembol veya joker) desteden oynanabilir bir kart gelene kadar otomatik kart çekersin. Elinde joker veya eşleşen sayı/sembol varsa onu oynayabilirsin.
+- **İki kişilik ek turlar:** Atla, Yön Değiştir, +2, +4 ve Anahtar iki kişilik oyunda sırayı tekrar sana verir. Bu ek turda da oynayabileceğin kart yoksa otomatik kart çekilir; varsa doğrudan oynayabilirsin.
 - **Hogwarts'ı son kart olarak oynamak:** El değişimi yine yapılır. Rakibin eli sana geçtiği için elin boşalmaz ve oyun hemen bitmez; bu yüzden Hogwarts'ı son kartın yapmamaya çalış.
 - **Deste biterse:** En üstteki kart hariç atılan kartlar karıştırılıp yeni deste olur.
 - **Oyunun sahibi:** Oda, oda sahibinin sekmesi açık olduğu sürece yaşar. Oda sahibi çıkarsa oda kapanır; diğer oyuncular ana sayfaya döner.
@@ -91,7 +91,7 @@ src/
     constants.ts     # Renkler, süreler, oda kodu/token üretimi
     deck.ts          # 112 kartlık deste, etiketler, sıralama
     engine.ts        # Tüm oyun kuralları ve otomatik hamle politikası
-    engine.test.ts   # 35 birim + simülasyon testi
+    engine.test.ts   # 36 birim + simülasyon testi
   net/session.ts     # PeerJS host/misafir oturumları, protokol, yeniden bağlanma
   components/
     Art.tsx          # Gökyüzü, şato, sandık, asa, anahtar, Hogwarts görseli
@@ -105,7 +105,7 @@ src/
   App.tsx            # Oturum yaşam döngüsü, davet linki, bildirimler
   sound.ts           # Web Audio ses efektleri
 scripts/
-  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (37 kontrol)
+  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (41 kontrol)
   e2e-multi.mjs      # 4 kişilik + yeniden bağlanma testi (28 kontrol)
 ```
 
@@ -122,7 +122,7 @@ Ardından http://localhost:5173 adresini aç. İki farklı sekme veya farklı ta
 
 ```bash
 npm run typecheck   # TypeScript denetimi
-npm test            # 35 test: birim, kural ve tam oyun simülasyonu
+npm test            # 36 test: birim, kural ve tam oyun simülasyonu
 npm run build       # dist/ üretir (tsc + vite build)
 npm run preview     # üretilen statik siteyi önizler
 ```

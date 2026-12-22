@@ -212,8 +212,8 @@ describe('playability', () => {
   });
 });
 
-describe('house rule: automatic color refill', () => {
-  it('draws until the active color arrives when the player has no playable card at all', () => {
+describe('house rule: automatic drawing when there is no playable card', () => {
+  it('draws until a playable card arrives when the player has no playable card at all', () => {
     const room = lobby(2);
     startRound(room, room.hostId, NOW);
     const t = NOW + 1000;
@@ -238,9 +238,48 @@ describe('house rule: automatic color refill', () => {
     expect(p1.hand.map((c) => c.id)).toEqual(['b1', 'y1', 'g1', 'd-green', 'd-blue', 'd-red']);
     expect(room.deck).toHaveLength(0);
     expect(room.turnDeadline).toBe(playTime + 15_000);
-    expect(room.log.some((l) => l.text.includes('oynayabileceği başka bir kart kalmadı; renk gelene kadar 3 kart çekti'))).toBe(true);
+    expect(room.log.some((l) => l.text.includes('oynayabileceği bir kart kalmadı; oynanabilir bir kart gelene kadar 3 kart çekti'))).toBe(true);
     const autoDraw = (res.animations ?? []).find((a) => a.type === 'autoDraw');
-    expect(autoDraw).toMatchObject({ type: 'autoDraw', playerId: p1.id, count: 3, color: 'red' });
+    expect(autoDraw).toMatchObject({ type: 'autoDraw', playerId: p1.id, count: 3 });
+  });
+
+  it('stops automatic drawing at the first playable card, even if it is a wild or a matching number', () => {
+    const room = lobby(2);
+    startRound(room, room.hostId, NOW);
+    controlled(room, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      hands: [
+        [card('p0r', 'number', 'red', '5'), card('p0x', 'number', 'blue', '1')],
+        [card('b1', 'number', 'blue', '1'), card('y1', 'number', 'yellow', '2')],
+      ],
+      // draw order is pop(): blue 5 matches the new top card's number (red 5), so drawing stops after one card
+      deck: [card('d-red', 'number', 'red', '3'), card('d-green', 'number', 'green', '6'), card('d-blue5', 'number', 'blue', '5')],
+    });
+    const [p0, p1] = room.players;
+    const res = playCard(room, p0.id, 'p0r', {}, NOW + 100);
+    expect(res.ok).toBe(true);
+    expect(room.players[room.currentIndex].id).toBe(p1.id);
+    expect(p1.hand.map((c) => c.id)).toEqual(['b1', 'y1', 'd-blue5']);
+    expect(room.deck.map((c) => c.id)).toEqual(['d-red', 'd-green']);
+    expect((res.animations ?? []).find((a) => a.type === 'autoDraw')).toMatchObject({ type: 'autoDraw', playerId: p1.id, count: 1 });
+
+    const room2 = lobby(2);
+    startRound(room2, room2.hostId, NOW);
+    controlled(room2, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      hands: [
+        [card('p0r', 'number', 'red', '5'), card('p0x', 'number', 'blue', '1')],
+        [card('b1', 'number', 'blue', '1'), card('y1', 'number', 'yellow', '2')],
+      ],
+      // a drawn wild card is playable too, so only one card is drawn
+      deck: [card('d-red', 'number', 'red', '3'), card('d-wild', 'wild', null)],
+    });
+    const res2 = playCard(room2, room2.players[0].id, 'p0r', {}, NOW + 100);
+    expect(res2.ok).toBe(true);
+    expect(room2.players[1].hand.map((c) => c.id)).toEqual(['b1', 'y1', 'd-wild']);
+    expect(room2.deck.map((c) => c.id)).toEqual(['d-red']);
   });
 
   it('does not force extra draws when the active color is already in hand', () => {
@@ -319,7 +358,7 @@ describe('house rule: automatic color refill', () => {
 });
 
 describe('action cards', () => {
-  it('skip: three players lose their turn; two players play again', () => {
+  it('skip: three players lose their turn; two players play again and auto-draw when they have nothing playable', () => {
     const three = lobby(3);
     startRound(three, three.hostId, NOW);
     controlled(three, NOW, {
@@ -344,13 +383,19 @@ describe('action cards', () => {
       hands: [[card('s', 'skip', 'red'), card('b1', 'number', 'blue', '1')], [card('a', 'number', 'red', '1')]],
       deck: [card('d-red', 'number', 'red', '3'), card('d-green', 'number', 'green', '6')],
     });
-    const deckBefore = two.deck.length;
-    expect(playCard(two, two.players[0].id, 's', {}, NOW).ok).toBe(true);
+    const res = playCard(two, two.players[0].id, 's', {}, NOW);
+    expect(res.ok).toBe(true);
     expect(two.players[two.currentIndex].id).toBe(two.players[0].id);
-    // The same player simply continues: this is not a fresh turn, so the
-    // automatic color refill must not bloat their hand after an action card.
-    expect(two.players[0].hand.map((c) => c.id)).toEqual(['b1']);
-    expect(two.deck).toHaveLength(deckBefore);
+    // The same player continues, but the blue 1 is not playable on a red Skip.
+    // Automatic drawing therefore kicks in immediately: green 6 is still not
+    // playable, red 3 is (active color), so exactly two cards are drawn.
+    expect(two.players[0].hand.map((c) => c.id)).toEqual(['b1', 'd-green', 'd-red']);
+    expect(two.deck).toHaveLength(0);
+    expect((res.animations ?? []).find((a) => a.type === 'autoDraw')).toMatchObject({
+      type: 'autoDraw',
+      playerId: two.players[0].id,
+      count: 2,
+    });
   });
 
   it('reverse changes direction and skips in a two-player game', () => {

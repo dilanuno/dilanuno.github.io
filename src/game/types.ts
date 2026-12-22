@@ -182,7 +182,6 @@ export type AnimationEvent =
       playerId: string;
       playerName: string;
       count: number;
-      color: CardColor;
     }
   | {
       id: string;
