@@ -4,7 +4,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 
 **Canlı site:** https://birlikteizle.github.io/dilan-uno/
 
-[![Testler](https://img.shields.io/badge/testler-35%20birim%20%2B%202%20u%C3%A7tan%20uca-56d69a)](https://github.com/birlikteizle/dilan-uno/actions)
+[![Testler](https://img.shields.io/badge/testler-35%20test%20%2B%202%20E2E-56d69a)](https://github.com/birlikteizle/dilan-uno/actions)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6-646cff)](https://vite.dev/)
 [![WebRTC](https://img.shields.io/badge/online-PeerJS%20WebRTC-ff93b8)](https://peerjs.com/)
@@ -121,7 +121,7 @@ Ardından http://localhost:5173 adresini aç. İki farklı sekme veya farklı ta
 
 ```bash
 npm run typecheck   # TypeScript denetimi
-npm test            # 35 birim + tam oyun simülasyonu testi
+npm test            # 35 test: birim, kural ve tam oyun simülasyonu
 npm run build       # dist/ üretir (tsc + vite build)
 npm run preview     # üretilen statik siteyi önizler
 ```
