@@ -1,0 +1,13 @@
+node_modules/
+dist/
+screenshots/
+*.local
+*.log
+e2e-output.txt
+e2e-multi-output.txt
+layout-output.txt
+reveal-output.txt
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

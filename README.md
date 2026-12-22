@@ -1,0 +1,169 @@
+﻿# ♥ Dilan'ın Büyülü UNO'su ♥
+
+Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu. Arkadaşlarınla aynı bağlantıyı paylaşarak 2–4 kişi online oynayabilirsin; kurulum, hesap açma veya sunucu yönetimi yok.
+
+**Canlı site:** https://birlikteizle.github.io/dilan-uno/
+
+[![Testler](https://img.shields.io/badge/testler-35%20birim%20%2B%202%20u%C3%A7tan%20uca-56d69a)](https://github.com/birlikteizle/dilan-uno/actions)
+[![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6-646cff)](https://vite.dev/)
+[![WebRTC](https://img.shields.io/badge/online-PeerJS%20WebRTC-ff93b8)](https://peerjs.com/)
+
+![Ana sayfa](docs/preview-home.jpg)
+
+## ✨ Neler var?
+
+- **♥DİLAN♥ kapalı kartlar** — deste, rakip elleri ve masadaki tüm kapalı kartların sırtında altın işlemeli `♥ DİLAN ♥` yazısı var.
+- **Romantik büyücülük dünyası** — tamamen SVG/CSS ile çizilmiş yıldızlı gökyüzü, ay, yüzen mumlar, göl, şato, pembe nebula ve kalp/petal parçacıkları. Harici görsel dosyası yoktur; site tek başına çalışır.
+- **112 kartlık özel deste** — 4 renk klasik UNO kartları (0–9, Atla, Yön Değiştir, +2), 4 Joker, 4 +4, **2 Anahtar Kartı** ve **2 Hogwarts Kartı**.
+- **🔑 Anahtar Kartı & Sandık** — Sol alttaki sandık yalnızca Anahtar Kartı ile açılır. Kartı oynayan oyuncu +4 cezası verir, rengi seçer; sandıktan asa yükselir, büyü patlaması yaşanır ve **10 saniye boyunca tüm rakiplerin kartlarını görür**. Gösterge çubuğu ve geri sayım eşlik eder; süre bitince kartlar yeniden gizlenir. İkinci anahtar asayı yeniden uyandırır ve sandığı ilk açanın adı korunur.
+- **🏰 Hogwarts Kartı** — Rakibini (2 kişilikte otomatik) ve yeni rengi seçersin. Senin elindeki tüm kartlarla rakibin elindeki tüm kartlar **havada uçarak** yer değiştirir: büyü çemberi, dönen işaretler, ışık hüzmeleri, kart uçuşları ve merkezî patlama. Sıra normal yönde devam eder.
+- **Otomatik renk çekme** — Sıra sana geldiğinde aktif renkte kartın yoksa ve oynayabileceğin başka bir kart da yoksa (joker veya aynı sayı/sembol), aktif renk eline gelene kadar desteden otomatik kart çekersin.
+- **15 saniyelik hamle barı** — Her oyuncunun hamlesi için 15 saniyelik renkli bir süre barı vardır. Süre dolarsa sistem otomatik hamle yapar: uygun bir kart oynar (öncelikle Atla/Yön, sonra eşleşen sayı, sonra ceza kartları), yoksa kart çekip pas geçer.
+- **2–4 kişilik online oda** — Oda kodu veya davet bağlantısıyla anında katılım. Puanlar yeni ellere taşınır, oda sahibi "Yeni El Başlat" ile rövanş başlatır.
+- **Kopmayan bağlantı** — Misafir oyuncu sayfayı yenilerse otomatik olarak aynı koltuğa ve aynı ele geri döner. Oda sahibi sekmesini kapatmadan önce tarayıcı uyarır.
+- **Ses, mobil uyum ve erişilebilirlik** — Web Audio ile sentezlenen kart/büyü sesleri (kapatılabilir), 360px'e kadar mobil düzen, klavye odakları, `aria` etiketleri ve `prefers-reduced-motion` desteği.
+
+| Anahtar Kartı & Sandık | Hogwarts Değişimi |
+| --- | --- |
+| ![Anahtar kartı overlays](docs/preview-key.jpg) | ![Hogwarts değişimi](docs/preview-hogwarts.jpg) |
+
+| Oyun masası | Kazanan ekranı |
+| --- | --- |
+| ![Oyun masası](docs/preview-game.jpg) | ![Kazanan ekranı](docs/preview-win.jpg) |
+
+## 🎮 Nasıl oynanır?
+
+1. Siteyi aç, adını ve büyücü simgeni seç.
+2. **Yeni Oda Kur**'a bas. Lobide çıkan davet bağlantısını veya 6 haneli oda kodunu arkadaşlarına gönder.
+3. Arkadaşların bağlantıya tıklayıp adlarını yazsın. En az 2, en fazla 4 oyuncu.
+4. Oda sahibi **Oyunu Başlat**'a bassın. Sıra saat yönünde ilerler; ilk el oda sahibinde başlar, sonraki ellerde başlangıç sırası döner.
+
+### Kartlar
+
+| Kart | Etkisi |
+| --- | --- |
+| Sayı kartları (0–9) | Aynı renk ya da üstteki sayıyla aynı sayı oynanabilir. |
+| Atla | Sıradaki oyuncuyu atlar. İki kişilik oyunda sıra tekrar sana gelir. |
+| Yön Değiştir | Sıra yönünü çevirir. İki kişilik oyunda sıra tekrar sana gelir. |
+| +2 | Sıradaki oyuncuya 2 kart verir ve onu atlar. |
+| Joker | Her zaman oynanır; yeni aktif rengi seçersin. |
+| +4 Joker | Her zaman oynanır; renk seçersin, sıradaki oyuncu 4 kart çeker ve atlanır. |
+| 🔑 Anahtar Kartı | +4 gibi çalışır; ayrıca sandığı açar ve 10 saniye rakip ellerini gösterir. |
+| 🏰 Hogwarts Kartı | Her zaman oynanır; seçtiğin rakiple tüm eller yer değiştirir, sonra sıra normal yönde ilerler. |
+
+### Ev kuralları (bu oyuna özel)
+
+- **Otomatik renk çekme:** Aktif renkte kartın yoksa ve oynayabileceğin başka bir kart da yoksa aktif renk eline gelene kadar otomatik kart çekersin. Elinde joker veya eşleşen sayı/sembol varsa onu oynayabilirsin.
+- **İki kişilik ek turlar:** Atla, Yön Değiştir, +2, +4 ve Anahtar iki kişilik oyunda sırayı tekrar sana verir. Bu ek tur "yeni tur" sayılmadığı için otomatik renk çekmeyi yeniden tetiklemez; elindeki başka bir kartı oynayabilir ya da desteden çekebilirsin.
+- **Hogwarts'ı son kart olarak oynamak:** El değişimi yine yapılır. Rakibin eli sana geçtiği için elin boşalmaz ve oyun hemen bitmez; bu yüzden Hogwarts'ı son kartın yapmamaya çalış.
+- **Deste biterse:** En üstteki kart hariç atılan kartlar karıştırılıp yeni deste olur.
+- **Oyunun sahibi:** Oda, oda sahibinin sekmesi açık olduğu sürece yaşar. Oda sahibi çıkarsa oda kapanır; diğer oyuncular ana sayfaya döner.
+
+## 🧠 Mimari
+
+Bu proje bilinçli olarak **tamamen statik** tutuldu; böylece GitHub Pages üzerinden ek bir sunucu ücreti olmadan yayınlanabilir. Çok oyunculu bağlantı tarayıcılar arasında doğrudan WebRTC ile kurulur.
+
+```
+                PeerJS bulut sinyalleşmesi (yalnızca tanışma için)
+                                   │
+                         ┌─────────┴─────────┐
+                         ▼                   ▼
+  Oda sahibinin tarayıcısı ◄── WebRTC ──► Misafir 1
+  (oyunun tek yetkili kaynağı)  DataChannel  Misafir 2
+                         ▲                   Misafir 3
+                         └───────────────────────┘
+```
+
+- **Host-authoritative motor:** `src/game/engine.ts` saf TypeScript ile yazılmış, zamandan bağımsız (test edilebilir) oyun motorudur. Deste, eller, sıra, süre, sandık, asa ve büyüler yalnızca oda sahibinin tarayıcısında tutulur.
+- **Kişiselleştirilmiş durum:** `getPublicState(room, viewerId, now)` her oyuncuya yalnızca görmesi gerekeni gönderir. Rakip elleri normalde yalnızca kart sayısı olarak görünür; Anahtar Kartı'nı oynayan oyuncuya 10 saniye boyunca tam el gönderilir. Token'lar hiçbir zaman yayınlanmaz.
+- **Bağlantı katmanı:** `src/net/session.ts` PeerJS üzerinden host ve misafir oturumlarını yönetir: oda oluşturma, katılma, aksiyon gönderme, bağlantı kopunca yeniden bağlanma ve oda kapanışı.
+- **Arayüz:** React 19 + TypeScript. Kartlar `container-type: size` ve `cqw` birimleriyle 34px'ten 104px'e kadar aynı bileşenden ölçeklenir. Animasyonların tamamı CSS ve Web Animations API ile yapılır.
+- **Sunucu yok:** Oyun durumu veritabanında saklanmaz. Oda kapanınca oda kaybolur; bu bilinçli bir tercihtir.
+
+### Klasör yapısı
+
+```
+src/
+  game/
+    types.ts         # Kart, oyuncu, oda, animasyon tipleri
+    constants.ts     # Renkler, süreler, oda kodu/token üretimi
+    deck.ts          # 112 kartlık deste, etiketler, sıralama
+    engine.ts        # Tüm oyun kuralları ve otomatik hamle politikası
+    engine.test.ts   # 35 birim + simülasyon testi
+  net/session.ts     # PeerJS host/misafir oturumları, protokol, yeniden bağlanma
+  components/
+    Art.tsx          # Gökyüzü, şato, sandık, asa, anahtar, Hogwarts görseli
+    UnoCard.tsx      # Kart yüzleri, ♥DİLAN♥ sırt ve özel kartlar
+    HomeScreen.tsx   # Ana sayfa + oda kurma/katılma
+    LobbyScreen.tsx  # Davet linki, oda kodu, oyuncu koltukları
+    GameScreen.tsx   # Masa, el, rakipler, süre barı, kart seçim modali, sandık
+    Overlays.tsx     # Anahtar büyüsü, Hogwarts uçuşu, kazanan ekranı
+    Common.tsx       # Modal, kurallar, toast, onay penceresi
+  styles/            # base / cards / screens / effects
+  App.tsx            # Oturum yaşam döngüsü, davet linki, bildirimler
+  sound.ts           # Web Audio ses efektleri
+scripts/
+  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (37 kontrol)
+  e2e-multi.mjs      # 4 kişilik + yeniden bağlanma testi (28 kontrol)
+```
+
+## 🚀 Yerelde çalıştırma
+
+Gereksinimler: **Node.js 22+** ve güncel bir tarayıcı (Chrome, Edge, Firefox, Safari).
+
+```bash
+npm install
+npm run dev
+```
+
+Ardından http://localhost:5173 adresini aç. İki farklı sekme veya farklı tarayıcılar açarak hemen çok oyunculu deneyebilirsin.
+
+```bash
+npm run typecheck   # TypeScript denetimi
+npm test            # 35 birim + tam oyun simülasyonu testi
+npm run build       # dist/ üretir (tsc + vite build)
+npm run preview     # üretilen statik siteyi önizler
+```
+
+### Uçtan uca tarayıcı testleri (isteğe bağlı)
+
+Bu testler gerçek Chrome'u başlatır, PeerJS bulut sinyalleşmesini kullanır ve iki/ dört oyuncuyla gerçek odalar kurar.
+
+```bash
+# 1. terminal
+npm run dev
+
+# 2. terminal (Chrome varsayılan konumda değilse CHROME_PATH ayarla)
+npm run test:e2e          # 2 kişilik: anahtar, Hogwarts, otomatik çekme, süre aşımı, kazanma, mobil
+npm run test:e2e:multi    # 4 kişilik: hedef seçimi, misafir hamlesi, sayfa yenileme, ayrılma
+```
+
+Windows dışında Chrome yolu farklıysa: `CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`.
+
+## ☁️ GitHub Pages'e yayınlama
+
+Depoda `.github/workflows/deploy.yml` hazır gelir:
+
+1. Değişiklikleri `main` dalına gönder.
+2. GitHub deposunda **Settings → Pages → Build and deployment → Source** olarak **GitHub Actions** seç.
+3. Workflow testleri ve derlemeyi çalıştırır, ardından siteyi `https://<kullanıcı>.github.io/dilan-uno/` adresine yayınlar.
+
+Site statik olduğu için Netlify, Vercel veya Cloudflare Pages'te de aynı şekilde yayınlanabilir:
+
+- Build komutu: `npm run build`
+- Yayın dizini: `dist`
+
+### Notlar ve sınırlar
+
+- **Oda sahibi sekmeyi kapatırsa oda kapanır.** Tarayıcı, yanlışlıkla kapatmamak için uyarı gösterir. Misafirler sayfayı yenilerse otomatik geri döner; oda sahibi yenilerse oda kapanır.
+- **PeerJS genel bulut aracısı** (`0.peerjs.com`) yalnızca oyuncuların birbirini bulması için kullanılır. Oyun trafiği doğrudan WebRTC veri kanalından akar. Çok kısıtlı kurumsal ağlarda TURN sunucusu gerekebilir; ev/mobil ağlarda STUN yeterlidir.
+- **Ses efektleri** tarayıcının otomatik oynatma kısıtlaması nedeniyle ilk tıklamadan sonra çalışır.
+- Kart, masa ve sandık çizimleri özgün SVG/CSS çizimleridir; üçüncü taraf telifli görsel kullanılmamıştır. Harry Potter ve UNO yalnızca hayran işi bir esin kaynağıdır.
+- Google Fonts bağlantısı çevrimdışıysa siteler yine de sistem yazı tipleriyle çalışır.
+
+## 💌 Küçük bir not
+
+Bu proje Dilan için, biraz büyüyle hazırlandı. Umarım her el sonunda `♥ DİLAN ♥` yazan kartlarınla dolu bir gece geçirirsin.
+
+MIT lisansı — dilediğin gibi oyna, değiştir ve paylaş.

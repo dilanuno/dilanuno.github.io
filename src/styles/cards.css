@@ -1,0 +1,788 @@
+/* ------------------------------------------------------------------ */
+/* UNO cards — every internal size uses cqw units so one component     */
+/* renders sharply from 36px mini cards up to 180px table cards.       */
+/* ------------------------------------------------------------------ */
+
+.uno-card {
+  position: relative;
+  flex: none;
+  width: var(--cw, 92px);
+  height: calc(var(--cw, 92px) * 1.5);
+  container-type: size;
+  border-radius: calc(var(--cw, 92px) * 0.095);
+  user-select: none;
+  -webkit-user-select: none;
+  transform: translateZ(0);
+}
+
+.uno-card--face {
+  overflow: hidden;
+  background: #f6efe3;
+  box-shadow:
+    0 calc(var(--cw, 92px) * 0.045) calc(var(--cw, 92px) * 0.16) rgba(0, 0, 0, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.card-color-red {
+  background: linear-gradient(150deg, #ff7268 0%, #e5323f 38%, #a91029 100%);
+}
+
+.card-color-yellow {
+  background: linear-gradient(150deg, #ffe27a 0%, #f4b61d 40%, #c57508 100%);
+}
+
+.card-color-green {
+  background: linear-gradient(150deg, #63e29b 0%, #1fa85b 40%, #086437 100%);
+}
+
+.card-color-blue {
+  background: linear-gradient(150deg, #76b5ff 0%, #2e6de8 40%, #113698 100%);
+}
+
+.card-color-wild {
+  background: linear-gradient(150deg, #353245 0%, #15141e 55%, #09080e 100%);
+}
+
+.card-type-key {
+  background: linear-gradient(140deg, #fff2c8 0%, #e7b154 28%, #8e571c 52%, #f4cf84 76%, #9f6a26 100%);
+}
+
+.card-type-hogwarts {
+  background: linear-gradient(140deg, #fff2c8 0%, #e7b154 28%, #8e571c 52%, #f4cf84 76%, #9f6a26 100%);
+}
+
+.card-face__inner {
+  position: absolute;
+  inset: 4.2cqw;
+  overflow: hidden;
+  border-radius: 5.4cqw;
+  background: linear-gradient(155deg, #fffdf8 0%, #f7efe2 58%, #eadbc6 100%);
+  box-shadow:
+    inset 0 0 0 0.55cqw rgba(255, 255, 255, 0.65),
+    inset 0 -1.2cqw 2cqw rgba(90, 50, 20, 0.14);
+}
+
+.card-face__sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.55) 0%, transparent 30%, transparent 72%, rgba(255, 255, 255, 0.25) 100%);
+}
+
+/* corners */
+
+.card-corner {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fffdf8;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  line-height: 1;
+  -webkit-text-stroke: 0.5cqw rgba(24, 10, 12, 0.6);
+  paint-order: stroke fill;
+  text-shadow: 0 0.6cqw 1cqw rgba(0, 0, 0, 0.28);
+}
+
+.card-corner--tl {
+  top: 4.4cqw;
+  left: 4.2cqw;
+}
+
+.card-corner--tr {
+  top: 4.4cqw;
+  right: 4.2cqw;
+}
+
+.card-corner--br {
+  right: 4.2cqw;
+  bottom: 4.4cqw;
+  transform: rotate(180deg);
+}
+
+.card-corner:not(.card-corner--icon):not(.card-corner--wide) {
+  min-width: 14cqw;
+  font-size: 17.5cqw;
+}
+
+.card-corner--wide {
+  min-width: 20cqw;
+  font-size: 13.2cqw;
+  letter-spacing: -0.06em;
+}
+
+.card-corner--icon {
+  width: 18cqw;
+  height: 18cqw;
+  -webkit-text-stroke: 0;
+}
+
+.card-corner--icon svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.6cqw 0.8cqw rgba(0, 0, 0, 0.3));
+}
+
+.card-corner--dark {
+  color: #fff8e9;
+  -webkit-text-stroke: 0.45cqw rgba(0, 0, 0, 0.55);
+}
+
+/* colored cards */
+
+.card-oval {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72cqw;
+  height: 96cqw;
+  overflow: hidden;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  box-shadow:
+    inset 0 0 0 2.1cqw #fffdf7,
+    0 1.2cqw 2.2cqw rgba(60, 25, 15, 0.28);
+}
+
+.card-oval::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 40%, rgba(0, 0, 0, 0.2) 100%);
+}
+
+.card-color-red .card-oval {
+  background: radial-gradient(ellipse at 32% 24%, var(--card-red-light), var(--card-red) 46%, var(--card-red-dark) 100%);
+}
+
+.card-color-yellow .card-oval {
+  background: radial-gradient(ellipse at 32% 24%, var(--card-yellow-light), var(--card-yellow) 46%, var(--card-yellow-dark) 100%);
+}
+
+.card-color-green .card-oval {
+  background: radial-gradient(ellipse at 32% 24%, var(--card-green-light), var(--card-green) 46%, var(--card-green-dark) 100%);
+}
+
+.card-color-blue .card-oval {
+  background: radial-gradient(ellipse at 32% 24%, var(--card-blue-light), var(--card-blue) 46%, var(--card-blue-dark) 100%);
+}
+
+.card-oval__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fffdf7;
+  line-height: 1;
+  transform: rotate(24deg);
+}
+
+.card-number {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 46cqw;
+  letter-spacing: -0.06em;
+  -webkit-text-stroke: 1.05cqw rgba(35, 12, 14, 0.46);
+  paint-order: stroke fill;
+  text-shadow: 0 1.3cqw 0 rgba(40, 12, 20, 0.28);
+}
+
+.card-action-text {
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 35cqw;
+  letter-spacing: -0.07em;
+  -webkit-text-stroke: 1cqw rgba(35, 12, 14, 0.46);
+  paint-order: stroke fill;
+  text-shadow: 0 1.2cqw 0 rgba(40, 12, 20, 0.28);
+}
+
+.card-oval__glyph {
+  width: 42cqw;
+  height: 42cqw;
+  color: #fffdf7;
+  filter: drop-shadow(0 1.2cqw 0 rgba(40, 12, 20, 0.25));
+}
+
+/* dark wild cards */
+
+.card-face__inner--dark {
+  background: radial-gradient(ellipse at 50% 38%, #333047 0%, #191823 45%, #0b0a11 100%);
+  box-shadow:
+    inset 0 0 0 0.55cqw rgba(255, 255, 255, 0.1),
+    inset 0 0 6cqw rgba(0, 0, 0, 0.5);
+}
+
+.card-face__rays {
+  position: absolute;
+  inset: -22%;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 225, 180, 0.065) 0deg 7deg, transparent 7deg 14deg);
+  pointer-events: none;
+}
+
+.wild-oval {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 70cqw;
+  height: 94cqw;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 2.2cqw solid #fffdf7;
+  background: conic-gradient(from 45deg, #e5323f 0 25%, #f4b61d 0 50%, #1fa85b 0 75%, #2e6de8 0);
+  box-shadow:
+    0 1.2cqw 2.4cqw rgba(0, 0, 0, 0.45),
+    inset 0 0 3cqw rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%) rotate(-24deg);
+}
+
+.wild-oval::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 34% 24%, rgba(255, 255, 255, 0.4), transparent 42%),
+    linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.26));
+}
+
+.wild-oval__shine {
+  position: absolute;
+  inset: 3cqw;
+  z-index: 1;
+  border-radius: 50%;
+  border: 0.6cqw solid rgba(255, 255, 255, 0.32);
+}
+
+.card-tag {
+  position: absolute;
+  left: 50%;
+  bottom: 6cqw;
+  z-index: 4;
+  padding: 1cqw 3.4cqw 1cqw 3.9cqw;
+  border-radius: 99px;
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 5.2cqw;
+  letter-spacing: 0.2em;
+  line-height: 1.15;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.card-tag--dark {
+  color: #ffe7b7;
+  background: rgba(8, 6, 14, 0.74);
+  border: 0.4cqw solid rgba(247, 212, 136, 0.35);
+}
+
+.wild4-stack {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 78cqw;
+  height: 92cqw;
+  transform: translate(-50%, -50%);
+}
+
+.wild4-mini {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 30cqw;
+  height: 44cqw;
+  border-radius: 3.4cqw;
+  border: 1.2cqw solid #fffdf7;
+  box-shadow: 0 0.9cqw 1.8cqw rgba(0, 0, 0, 0.45);
+}
+
+.wild4-mini--red {
+  background: linear-gradient(150deg, #ff7a70, #cb182e);
+  transform: translate(-50%, -50%) translate(-18cqw, -8cqw) rotate(-25deg);
+}
+
+.wild4-mini--yellow {
+  background: linear-gradient(150deg, #ffe27a, #d78c0c);
+  transform: translate(-50%, -50%) translate(15cqw, -9cqw) rotate(18deg);
+}
+
+.wild4-mini--green {
+  background: linear-gradient(150deg, #68e5a0, #0b7d46);
+  transform: translate(-50%, -50%) translate(-12cqw, 10cqw) rotate(14deg);
+}
+
+.wild4-mini--blue {
+  background: linear-gradient(150deg, #7dbaff, #1544b2);
+  transform: translate(-50%, -50%) translate(17cqw, 8cqw) rotate(-17deg);
+}
+
+.wild4-number {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  color: #fffdf7;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 37cqw;
+  letter-spacing: -0.08em;
+  line-height: 1;
+  -webkit-text-stroke: 1.1cqw rgba(0, 0, 0, 0.55);
+  paint-order: stroke fill;
+  text-shadow: 0 1.4cqw 1.8cqw rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -52%) rotate(-6deg);
+}
+
+/* key card */
+
+.card-face__inner--key {
+  inset: 6.4cqw;
+  border-radius: 4.6cqw;
+  background: radial-gradient(ellipse at 50% 26%, #6f308c 0%, #2b124f 34%, #160b31 68%, #0c061c 100%);
+  box-shadow:
+    inset 0 0 0 0.65cqw rgba(255, 231, 170, 0.8),
+    inset 0 0 0 1.4cqw rgba(20, 8, 30, 0.92),
+    inset 0 0 0 1.95cqw rgba(247, 212, 136, 0.42),
+    0 0 2cqw rgba(0, 0, 0, 0.4);
+}
+
+.key-face__nebula {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 34% at 50% 32%, rgba(255, 175, 210, 0.36), transparent 70%),
+    radial-gradient(ellipse 46% 30% at 18% 70%, rgba(255, 208, 120, 0.2), transparent 70%),
+    radial-gradient(ellipse 46% 30% at 82% 20%, rgba(120, 110, 255, 0.3), transparent 70%);
+  mix-blend-mode: screen;
+}
+
+.key-face__star {
+  position: absolute;
+  z-index: 1;
+  color: #ffe6a3;
+  line-height: 1;
+  text-shadow: 0 0 2cqw rgba(255, 214, 130, 0.9);
+  animation: starPulse 3.2s ease-in-out infinite alternate;
+}
+
+.key-face__star--1 {
+  top: 15%;
+  left: 17%;
+  font-size: 5.4cqw;
+}
+
+.key-face__star--2 {
+  top: 43%;
+  right: 13%;
+  font-size: 5.8cqw;
+  color: #ffb9d3;
+  animation-delay: -1.2s;
+}
+
+.key-face__star--3 {
+  top: 66%;
+  left: 14%;
+  font-size: 4.4cqw;
+  animation-delay: -2s;
+}
+
+.key-face__star--4 {
+  top: 9%;
+  right: 20%;
+  font-size: 8cqw;
+  color: #ffb9d3;
+  animation-delay: -0.6s;
+}
+
+.key-face__art {
+  position: absolute;
+  left: 50%;
+  top: 9%;
+  z-index: 2;
+  width: 58%;
+  height: 54%;
+  filter: drop-shadow(0 2cqw 3cqw rgba(0, 0, 0, 0.5));
+  transform: translateX(-50%) rotate(-10deg);
+  animation: keyFloat 4.5s ease-in-out infinite alternate;
+}
+
+.key-face__art .key-art {
+  width: 100%;
+  height: 100%;
+}
+
+.key-face__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 14.5%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4cqw;
+  text-align: center;
+}
+
+.key-face__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 9.3cqw;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fff9e8 0%, #ffe1a1 45%, #e8b257 80%, #fff0c4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.8cqw 1.2cqw rgba(0, 0, 0, 0.65));
+}
+
+.key-face__sub {
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 3.9cqw;
+  letter-spacing: 0.16em;
+  color: #ffd3e4;
+  text-shadow: 0 0.5cqw 0.9cqw rgba(0, 0, 0, 0.6);
+}
+
+.card-type-key .card-corner,
+.card-type-hogwarts .card-corner {
+  color: #ffeab9;
+  -webkit-text-stroke: 0.38cqw rgba(12, 5, 20, 0.82);
+}
+
+/* Hogwarts card */
+
+.card-face__inner--hogwarts {
+  inset: 5.6cqw;
+  border-radius: 4.8cqw;
+  background: #0b061a;
+  box-shadow:
+    inset 0 0 0 0.55cqw rgba(255, 235, 190, 0.65),
+    0 0 2cqw rgba(0, 0, 0, 0.5);
+}
+
+.hogwarts-card__scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hogwarts-card__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 4, 18, 0) 0%, transparent 46%, rgba(7, 4, 18, 0.58) 66%, rgba(6, 3, 15, 0.96) 100%),
+    linear-gradient(90deg, rgba(6, 3, 15, 0.34), transparent 24%, transparent 76%, rgba(6, 3, 15, 0.34));
+}
+
+.hogwarts-card__frame {
+  position: absolute;
+  inset: 2.5cqw;
+  z-index: 2;
+  border-radius: 3.4cqw;
+  border: 0.55cqw solid rgba(255, 226, 162, 0.58);
+  box-shadow:
+    inset 0 0 0 0.35cqw rgba(20, 10, 30, 0.5),
+    0 0 0 0.35cqw rgba(20, 10, 30, 0.45);
+  pointer-events: none;
+}
+
+.hogwarts-card__info {
+  position: absolute;
+  left: 3.5cqw;
+  right: 3.5cqw;
+  bottom: 7.5%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2cqw;
+  text-align: center;
+}
+
+.hogwarts-card__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 8.9cqw;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fffaf0 0%, #ffe4aa 48%, #e3ad55 85%, #fff1c8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.8cqw 1.4cqw rgba(0, 0, 0, 0.75));
+}
+
+.hogwarts-card__sub {
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 3.8cqw;
+  letter-spacing: 0.17em;
+  color: #ffe2ee;
+  text-shadow: 0 0.5cqw 1cqw rgba(0, 0, 0, 0.7);
+}
+
+.hogwarts-card__dots {
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  margin-top: 0.4cqw;
+}
+
+.hogwarts-card__dots i {
+  display: block;
+  width: 3.3cqw;
+  height: 3.3cqw;
+  border-radius: 50%;
+  border: 0.4cqw solid rgba(255, 253, 245, 0.9);
+  box-shadow: 0 0.4cqw 0.8cqw rgba(0, 0, 0, 0.5);
+}
+
+.hogwarts-card__dots .dot-red {
+  background: var(--card-red);
+}
+
+.hogwarts-card__dots .dot-yellow {
+  background: var(--card-yellow);
+}
+
+.hogwarts-card__dots .dot-green {
+  background: var(--card-green);
+}
+
+.hogwarts-card__dots .dot-blue {
+  background: var(--card-blue);
+}
+
+/* ------------------------------------------------------------------ */
+/* Card back — ♥DİLAN♥                                                 */
+/* ------------------------------------------------------------------ */
+
+.uno-card--back {
+  overflow: hidden;
+  background: #24081d;
+  box-shadow:
+    0 calc(var(--cw, 92px) * 0.045) calc(var(--cw, 92px) * 0.16) rgba(0, 0, 0, 0.46),
+    0 0 0 1px rgba(247, 212, 136, 0.28);
+}
+
+.card-back {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 50% 28%, #8a2650 0%, #541338 36%, #2b0a24 72%, #150515 100%);
+}
+
+.card-back__rays {
+  position: absolute;
+  inset: -20%;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 224, 170, 0.075) 0deg 6deg, transparent 6deg 12deg),
+    radial-gradient(ellipse at 50% 46%, rgba(255, 170, 200, 0.18), transparent 66%);
+  animation: backRaysSpin 60s linear infinite;
+}
+
+.card-back__frame {
+  position: absolute;
+  inset: 4.4cqw;
+  overflow: hidden;
+  border-radius: 5.4cqw;
+  border: 1.15cqw solid transparent;
+  background:
+    linear-gradient(160deg, rgba(70, 15, 46, 0.94), rgba(28, 7, 24, 0.96)) padding-box,
+    linear-gradient(135deg, #fff3cb 0%, #e8b45a 24%, #9a6422 48%, #ffe1a1 72%, #b97e30 100%) border-box;
+  box-shadow:
+    inset 0 0 0 0.55cqw rgba(255, 221, 160, 0.26),
+    0 0 0 0.85cqw rgba(10, 3, 12, 0.55),
+    0 0 0 1.45cqw rgba(247, 212, 136, 0.22);
+}
+
+.card-back__frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 216, 164, 0.065) 0 0.55cqw, transparent 0.55cqw 4.4cqw),
+    repeating-linear-gradient(-45deg, rgba(255, 216, 164, 0.065) 0 0.55cqw, transparent 0.55cqw 4.4cqw);
+  pointer-events: none;
+}
+
+.card-back__frame::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 58%;
+  height: 0.5cqw;
+  background: linear-gradient(90deg, transparent, rgba(255, 220, 160, 0.75), transparent);
+  box-shadow: 0 1.4cqw 0 rgba(255, 220, 160, 0.22);
+  pointer-events: none;
+}
+
+.card-back__ornament {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: 74%;
+  height: 88%;
+  color: #f4c878;
+  opacity: 0.58;
+  transform: translate(-50%, -50%);
+}
+
+.card-back__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 48%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.card-back__heart {
+  color: #ff9fc4;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 12.5cqw;
+  line-height: 1;
+  text-shadow:
+    0 0 2.2cqw rgba(255, 140, 185, 0.85),
+    0 0.6cqw 1cqw rgba(0, 0, 0, 0.55);
+  transform: translateY(-0.4cqw);
+}
+
+.card-back__name {
+  font-family: var(--font-back);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 14.8cqw;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #fffaf0 0%, #ffe4a7 38%, #eab45a 72%, #fff2ce 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.8cqw 1.2cqw rgba(0, 0, 0, 0.6));
+}
+
+.card-back__sub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 65%;
+  z-index: 2;
+  padding-left: 0.26em;
+  color: rgba(255, 225, 175, 0.86);
+  font-family: var(--font-caps);
+  font-weight: 600;
+  font-size: 5.1cqw;
+  letter-spacing: 0.26em;
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 0.5cqw 0.9cqw rgba(0, 0, 0, 0.55);
+}
+
+.card-back__corner {
+  position: absolute;
+  z-index: 2;
+  color: #ffc1d8;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 7.6cqw;
+  line-height: 1;
+  opacity: 0.85;
+  text-shadow: 0 0 1.4cqw rgba(255, 150, 190, 0.6);
+}
+
+.card-back__corner--tl {
+  top: 4.4cqw;
+  left: 4.8cqw;
+}
+
+.card-back__corner--tr {
+  top: 4.4cqw;
+  right: 4.8cqw;
+}
+
+.card-back__corner--bl {
+  bottom: 4.4cqw;
+  left: 4.8cqw;
+}
+
+.card-back__corner--br {
+  right: 4.8cqw;
+  bottom: 4.4cqw;
+}
+
+.card-back__spark {
+  position: absolute;
+  z-index: 2;
+  color: #ffe6ad;
+  line-height: 1;
+  text-shadow: 0 0 1.8cqw rgba(255, 214, 130, 0.85);
+  animation: starPulse 2.8s ease-in-out infinite alternate;
+}
+
+.card-back__spark--one {
+  top: 19%;
+  left: 24%;
+  font-size: 5cqw;
+}
+
+.card-back__spark--two {
+  top: 74%;
+  right: 22%;
+  font-size: 5.6cqw;
+  color: #ffb9d3;
+  animation-delay: -1.1s;
+}
+
+.card-back__spark--three {
+  bottom: 11%;
+  left: 28%;
+  font-size: 4.6cqw;
+  animation-delay: -1.9s;
+}
+
+@keyframes backRaysSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes starPulse {
+  from {
+    opacity: 0.4;
+    transform: scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes keyFloat {
+  from {
+    transform: translateX(-50%) translateY(0) rotate(-11deg);
+  }
+  to {
+    transform: translateX(-50%) translateY(-2.4cqw) rotate(-7deg);
+  }
+}

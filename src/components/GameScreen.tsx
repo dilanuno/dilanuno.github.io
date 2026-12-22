@@ -1,0 +1,1219 @@
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
+import type { CSSProperties, MutableRefObject } from 'react';
+import {
+  BookOpen,
+  Check,
+  Clock,
+  Copy,
+  Eye,
+  EyeOff,
+  Hand,
+  History,
+  KeyRound,
+  Landmark,
+  Layers,
+  Link2,
+  LoaderCircle,
+  Lock,
+  LockOpen,
+  LogOut,
+  Palette,
+  RotateCcw,
+  RotateCw,
+  Sparkles,
+  Trophy,
+  Users,
+  Volume2,
+  VolumeX,
+  WifiOff,
+  X,
+} from 'lucide-react';
+import { COLORS, COLOR_NAMES, REVEAL_MS, TURN_MS } from '../game/constants';
+import { cardLabel, needsColorChoice, sortHand } from '../game/deck';
+import { isCardPlayable } from '../game/engine';
+import type {
+  ActionResult,
+  AnimationEvent,
+  Card,
+  CardColor,
+  PlayOptions,
+  PublicPlayer,
+  PublicState,
+} from '../game/types';
+import { sfx } from '../sound';
+import { buildInviteUrl, copyText } from '../utils';
+import { AvatarBubble, ConfirmDialog, Modal } from './Common';
+import { Brand, ChestArt, HeartIcon, MagicBackground } from './Art';
+import { CardBack, UnoCard } from './UnoCard';
+import { HogwartsSwapOverlay, KeyRevealOverlay, WinOverlay } from './Overlays';
+
+export interface QueuedOverlay {
+  key: number;
+  event: Extract<AnimationEvent, { type: 'keyOpened' | 'hogwartsSwap' }>;
+}
+
+export interface GameScreenProps {
+  state: PublicState;
+  overlays: QueuedOverlay[];
+  onOverlayDone: (key: number) => void;
+  muted: boolean;
+  onToggleMute: () => void;
+  onOpenRules: () => void;
+  onLeave: () => void;
+  onPlay: (cardId: string, opts?: PlayOptions) => Promise<ActionResult>;
+  onDraw: () => Promise<ActionResult>;
+  onRestart: () => Promise<ActionResult>;
+  notify: (message: string, tone?: 'info' | 'success' | 'error' | 'magic') => void;
+  reconnecting?: boolean;
+}
+
+type ToastFn = (message: string, tone?: 'info' | 'success' | 'error' | 'magic') => void;
+
+// ---------------------------------------------------------------------------
+// Server clock offset + reveal ticker
+// ---------------------------------------------------------------------------
+
+function useServerOffset(state: PublicState) {
+  const offsetRef = useRef(state.serverNow - Date.now());
+  useEffect(() => {
+    offsetRef.current = state.serverNow - Date.now();
+  }, [state.serverNow]);
+  return offsetRef;
+}
+
+function useReveal(state: PublicState, offsetRef: MutableRefObject<number>) {
+  const [, forceTick] = useReducer((n: number) => n + 1, 0);
+  const reveal = state.reveal;
+
+  useEffect(() => {
+    if (!reveal) return undefined;
+    const remaining = reveal.until - (Date.now() + offsetRef.current);
+    if (remaining <= 0) return undefined;
+    const interval = window.setInterval(forceTick, 100);
+    const stop = window.setTimeout(() => {
+      window.clearInterval(interval);
+      forceTick();
+    }, remaining + 80);
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(stop);
+    };
+  }, [reveal?.by, reveal?.until, offsetRef, reveal]);
+
+  const remaining = reveal ? Math.max(0, reveal.until - (Date.now() + offsetRef.current)) : 0;
+  const activeReveal = reveal && remaining > 0 ? reveal : null;
+  return { activeReveal, remaining };
+}
+
+// ---------------------------------------------------------------------------
+// Turn timer (isolated so the 100ms tick only re-renders this small block)
+// ---------------------------------------------------------------------------
+
+function TurnTimer({ state }: { state: PublicState }) {
+  const offsetRef = useServerOffset(state);
+  const [, tick] = useReducer((n: number) => n + 1, 0);
+
+  useEffect(() => {
+    if (state.phase !== 'playing' || state.turnDeadline === null) return undefined;
+    const interval = window.setInterval(tick, 100);
+    return () => window.clearInterval(interval);
+  }, [state.phase, state.turnDeadline, state.currentId, state.round]);
+
+  const current = state.players.find((player) => player.id === state.currentId);
+  if (state.phase !== 'playing' || !current || state.turnDeadline === null) return null;
+
+  const total = state.turnMs || TURN_MS;
+  const remaining = Math.max(0, state.turnDeadline - (Date.now() + offsetRef.current));
+  const pct = Math.max(0, Math.min(100, (remaining / total) * 100));
+  const urgency = remaining <= 3000 ? 'danger' : remaining <= 7000 ? 'warn' : 'good';
+  const isMine = state.currentId === state.you;
+  const seconds = Math.max(0, Math.ceil(remaining / 1000));
+
+  return (
+    <div className={`turn-timer turn-timer--${urgency} ${isMine ? 'is-mine' : ''}`}>
+      <div className="turn-timer__top">
+        <span className="turn-timer__who">
+          {isMine ? (
+            <>
+              <Sparkles size={15} /> Sıra sende!
+            </>
+          ) : (
+            <>
+              <Clock size={15} /> {current.name} oynuyor
+            </>
+          )}
+        </span>
+        <span className="turn-timer__secs">{remaining <= 0 ? 'Süre doldu' : `${seconds} sn`}</span>
+      </div>
+      <div
+        className="turn-timer__bar"
+        role="progressbar"
+        aria-label="Hamle süresi"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={Math.round(remaining)}
+      >
+        <span className={`turn-timer__fill turn-timer__fill--${urgency}`} style={{ width: `${pct}%` }} />
+      </div>
+      <div className="turn-timer__foot">
+        {remaining <= 0 ? (
+          <span className="turn-timer__auto">Süre doldu, otomatik hamle hazırlanıyor…</span>
+        ) : (
+          <span>Hamle için {Math.round(total / 1000)} saniye · süre dolarsa otomatik oynanır</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Opponents
+// ---------------------------------------------------------------------------
+
+/**
+ * Revealed opponent hand: one compact row, with overlap computed so even a
+ * dozen cards fit at once without making the panel grow. Very large hands
+ * scroll horizontally instead.
+ */
+function RevealedHand({ hand }: { hand: Card[] }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [margin, setMargin] = useState(0);
+  const cardWidth = 42;
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return undefined;
+    const measure = () => {
+      const width = wrap.clientWidth - 8;
+      const count = hand.length;
+      if (count <= 1) {
+        setMargin(0);
+        return;
+      }
+      const step = Math.max(19, Math.min(cardWidth + 4, (width - cardWidth) / (count - 1)));
+      setMargin(Math.round(step - cardWidth));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, [hand.length]);
+
+  return (
+    <div className="opponent-revealed__cards" ref={wrapRef}>
+      <div className="revealed-fan">
+        {hand.map((card, index) => (
+          <UnoCard
+            key={card.id}
+            card={card}
+            className="revealed-card"
+            style={{ '--cw': `${cardWidth}px`, marginLeft: index === 0 ? 0 : margin, zIndex: index }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function OpponentPanel({
+  player,
+  isCurrent,
+  revealed,
+  revealSeconds,
+}: {
+  player: PublicPlayer;
+  isCurrent: boolean;
+  revealed: boolean;
+  revealSeconds: number;
+}) {
+  const hand = useMemo(() => sortHand(player.hand ?? []), [player.hand]);
+  const backCount = Math.min(7, Math.max(0, player.cardCount));
+  const hiddenExtra = Math.max(0, player.cardCount - 7);
+
+  return (
+    <article
+      className={`opponent-panel glass ${isCurrent ? 'is-current' : ''} ${revealed ? 'is-revealed' : ''} ${
+        !player.connected ? 'is-offline' : ''
+      }`}
+      data-seat-id={player.id}
+    >
+      <div className="opponent-head">
+        <AvatarBubble avatar={player.avatar} accent={player.accent} size={38} />
+        <div className="opponent-meta">
+          <div className="opponent-name-row">
+            <strong>{player.name}</strong>
+            {isCurrent && (
+              <span className="turn-pill">
+                <span className="turn-pill__dot" /> oynuyor
+              </span>
+            )}
+          </div>
+          <span className="opponent-sub">
+            {player.score} puan {!player.connected && '· bağlantı koptu'}
+          </span>
+        </div>
+        <span className="opponent-count" title={`${player.cardCount} kart`}>
+          {player.cardCount}
+          <small>kart</small>
+        </span>
+      </div>
+
+      {revealed ? (
+        <div className="opponent-revealed">
+          {hand.length > 0 ? (
+            <RevealedHand hand={hand} />
+          ) : (
+            <span className="empty-hand">Elinde kart yok</span>
+          )}
+          <span className="revealed-badge">
+            <Eye size={12} /> {revealSeconds.toFixed(1).replace('.', ',')} sn görünür
+          </span>
+        </div>
+      ) : (
+        <div className="opponent-backs">
+          {backCount > 0 ? (
+            <div className="mini-fan" aria-label={`${player.cardCount} kapalı kart`}>
+              {Array.from({ length: backCount }, (_, index) => {
+                const mid = (backCount - 1) / 2;
+                const angle = (index - mid) * (backCount > 1 ? 8 : 0);
+                const lift = Math.pow(Math.abs(index - mid), 2) * 1.6;
+                return (
+                  <span
+                    key={index}
+                    className="mini-fan__card"
+                    style={{ '--rot': `${angle}deg`, '--lift': `${lift}px`, zIndex: index } as CSSProperties}
+                  >
+                    <CardBack style={{ '--cw': '40px' }} />
+                  </span>
+                );
+              })}
+            </div>
+          ) : (
+            <span className="empty-hand">Elinde kart yok</span>
+          )}
+          {hiddenExtra > 0 && <span className="more-cards">+{hiddenExtra}</span>}
+          {!player.connected && (
+            <span className="offline-tag">
+              <WifiOff size={11} /> bekleniyor
+            </span>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Player hand (measured fan + responsive overlap)
+// ---------------------------------------------------------------------------
+
+function PlayerHand({
+  cards,
+  isMyTurn,
+  topCard,
+  activeColor,
+  submitting,
+  shakeCardId,
+  onCardClick,
+}: {
+  cards: Card[];
+  isMyTurn: boolean;
+  topCard: Card | null;
+  activeColor: CardColor;
+  submitting: boolean;
+  shakeCardId: string | null;
+  onCardClick: (card: Card) => void;
+}) {
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const [layout, setLayout] = useState({ cw: 96, margin: -10 });
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return undefined;
+
+    const measure = () => {
+      const width = scroller.clientWidth;
+      const vh = window.innerHeight;
+      const n = cards.length;
+      const heightCap = vh <= 800 ? 90 : 104;
+      const cw = Math.round(Math.max(58, Math.min(104, heightCap, Math.min((width - 28) / 6.2, vh * 0.15))));
+      let step = cw;
+      if (n > 1) {
+        const available = width - 28;
+        const fitStep = (available - cw) / (n - 1);
+        const minStep = Math.max(23, cw * 0.27);
+        step = Math.max(minStep, Math.min(cw * 0.9, fitStep));
+      }
+      setLayout({ cw, margin: n > 1 ? Math.round(step - cw) : 0 });
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [cards.length]);
+
+  const sorted = useMemo(() => sortHand(cards), [cards]);
+
+  return (
+    <div className="hand-scroll" ref={scrollerRef}>
+      <div className="hand-cards" style={{ '--cw': `${layout.cw}px` } as CSSProperties}>
+        {sorted.map((card, index) => {
+          const playable = isCardPlayable(card, topCard, activeColor);
+          const stateClass = isMyTurn ? (playable ? 'is-playable' : 'is-dim') : 'is-locked';
+          return (
+            <button
+              key={card.id}
+              type="button"
+              className={`hand-card ${stateClass} ${shakeCardId === card.id ? 'is-shaking' : ''}`}
+              style={{ marginLeft: index === 0 ? 0 : layout.margin, zIndex: index + 2 }}
+              onClick={() => onCardClick(card)}
+              aria-label={`${cardLabel(card)}${isMyTurn && playable ? ' — oynanabilir' : ''}`}
+              aria-disabled={submitting}
+              title={cardLabel(card)}
+            >
+              <UnoCard card={card} />
+              {isMyTurn && playable && <span className="hand-card__glow" aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Play choice modal (color + Hogwarts target)
+// ---------------------------------------------------------------------------
+
+function PlayChoiceModal({
+  card,
+  opponents,
+  submitting,
+  onSubmit,
+  onCancel,
+}: {
+  card: Card;
+  opponents: PublicPlayer[];
+  submitting: boolean;
+  onSubmit: (opts: PlayOptions) => void;
+  onCancel: () => void;
+}) {
+  const [color, setColor] = useState<CardColor | null>(null);
+  const [targetId, setTargetId] = useState<string | null>(opponents.length === 1 ? opponents[0].id : null);
+  const isHogwarts = card.type === 'hogwarts';
+  const isKey = card.type === 'key';
+  const isWild4 = card.type === 'wild4';
+
+  useEffect(() => {
+    setColor(null);
+    setTargetId(opponents.length === 1 ? opponents[0].id : null);
+  }, [card.id, opponents.length]);
+
+  const canSubmit = Boolean(color) && (!isHogwarts || Boolean(targetId));
+  const target = opponents.find((player) => player.id === targetId);
+
+  const title = isKey ? 'Anahtarı Çevir' : isHogwarts ? 'Hogwarts Büyüsü' : isWild4 ? '+4 Joker' : 'Joker';
+  const kicker = isKey ? 'Sandığın sırrı' : isHogwarts ? 'Elleri değiştiren büyü' : 'Büyülü hamle';
+  const lead = isKey
+    ? 'Anahtar Kartı +4 gibi çalışır, sandığı açar ve 10 saniye boyunca rakip ellerini gösterir.'
+    : isHogwarts
+      ? 'Tüm elinle seçtiğin rakibin tüm eli havada uçarak yer değiştirir.'
+      : isWild4
+        ? 'Yeni rengi seç; sıradaki oyuncu 4 kart çekip atlanır.'
+        : 'Yeni aktif rengi sen belirle.';
+  const confirmLabel = isKey ? 'Sandığı Aç ve Oyna' : isHogwarts ? 'Elleri Değiştir' : 'Rengi Seç ve Oyna';
+
+  return (
+    <Modal onClose={() => !submitting && onCancel()} className="play-modal" labelledBy="play-modal-title">
+      <button
+        type="button"
+        className="icon-btn icon-btn--sm modal__close"
+        onClick={onCancel}
+        disabled={submitting}
+        aria-label="Vazgeç"
+      >
+        <X size={17} />
+      </button>
+
+      <div className="play-modal__top">
+        <div className={`play-modal__preview play-modal__preview--${card.type}`}>
+          <UnoCard card={card} style={{ '--cw': '86px' }} />
+        </div>
+        <div className="play-modal__intro">
+          <span className="modal__kicker">{kicker}</span>
+          <h2 className="modal__title" id="play-modal-title">
+            {title}
+          </h2>
+          <p>{lead}</p>
+        </div>
+      </div>
+
+      {isHogwarts && (
+        <div className="field play-modal__field">
+          <span className="field__label">
+            <Users size={13} /> Hedef rakip
+          </span>
+          <div className="target-grid">
+            {opponents.map((player) => (
+              <button
+                key={player.id}
+                type="button"
+                className={`target-option ${targetId === player.id ? 'is-active' : ''}`}
+                onClick={() => {
+                  setTargetId(player.id);
+                  sfx.click();
+                }}
+                disabled={submitting}
+                aria-pressed={targetId === player.id}
+              >
+                <AvatarBubble avatar={player.avatar} accent={player.accent} size={34} ring={false} />
+                <span className="target-option__text">
+                  <strong>{player.name}</strong>
+                  <small>{player.cardCount} kart</small>
+                </span>
+                {targetId === player.id && <Check size={16} />}
+              </button>
+            ))}
+          </div>
+          {opponents.length === 1 && <span className="field__hint">İki kişilik oyunda hedef otomatik olarak rakibin.</span>}
+        </div>
+      )}
+
+      <div className="field play-modal__field">
+        <span className="field__label">
+          <Palette size={13} /> Yeni renk
+        </span>
+        <div className="color-grid" role="group" aria-label="Yeni renk seç">
+          {COLORS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={`color-option color-option--${item} ${color === item ? 'is-active' : ''}`}
+              onClick={() => {
+                setColor(item);
+                sfx.click();
+              }}
+              disabled={submitting}
+              aria-pressed={color === item}
+            >
+              <span className="color-option__orb" />
+              <strong>{COLOR_NAMES[item]}</strong>
+              {color === item && <Check size={16} />}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="play-modal__tip">
+        {isKey && (
+          <>
+            <KeyRound size={16} />
+            <span>
+              Sandık açılır, asa yükselir ve <strong>10 saniye</strong> boyunca tüm rakiplerin kartlarını görürsün.
+              Sıradaki oyuncu 4 kart çeker ve atlanır.
+            </span>
+          </>
+        )}
+        {isHogwarts && (
+          <>
+            <Landmark size={16} />
+            <span>
+              Senin elindeki kartlarla <strong>{target ? target.name : 'seçtiğin rakibin'}</strong> elindeki kartlar
+              havada uçarak yer değiştirir. Sıra normal yönde devam eder.
+            </span>
+          </>
+        )}
+        {isWild4 && (
+          <>
+            <Sparkles size={16} />
+            <span>Sıradaki oyuncu 4 kart çeker ve atlanır.</span>
+          </>
+        )}
+        {!isKey && !isHogwarts && !isWild4 && (
+          <>
+            <Sparkles size={16} />
+            <span>Joker her renk için oynanabilir; seçtiğin renk yeni aktif renk olur.</span>
+          </>
+        )}
+      </div>
+
+      <div className="modal__actions">
+        <button type="button" className="btn btn--ghost" onClick={onCancel} disabled={submitting}>
+          Vazgeç
+        </button>
+        <button
+          type="button"
+          className="btn btn--gold"
+          disabled={!canSubmit || submitting}
+          onClick={() => {
+            if (!color || !canSubmit) return;
+            onSubmit({ color, ...(isHogwarts && targetId ? { targetId } : {}) });
+          }}
+        >
+          {submitting ? (
+            <LoaderCircle size={17} className="spin" />
+          ) : isKey ? (
+            <KeyRound size={17} />
+          ) : isHogwarts ? (
+            <Landmark size={17} />
+          ) : (
+            <Sparkles size={17} />
+          )}
+          {submitting ? 'Büyü yapılıyor…' : confirmLabel}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Log list & modal
+// ---------------------------------------------------------------------------
+
+function LogList({ state, limit }: { state: PublicState; limit?: number }) {
+  const entries = useMemo(() => {
+    const items = state.log.map((entry, index) => ({ ...entry, index }));
+    return (limit ? items.slice(-limit) : items).reverse();
+  }, [state.log, limit]);
+
+  if (entries.length === 0) return <p className="log-empty">Henüz bir hamle yapılmadı.</p>;
+
+  return (
+    <ol className="log-list">
+      {entries.map((entry) => (
+        <li key={`${entry.id}-${entry.index}`} className={`log-list__item log-list__item--${entry.kind}`}>
+          <span className="log-list__dot" />
+          <span>{entry.text}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function LogModal({ state, onClose }: { state: PublicState; onClose: () => void }) {
+  return (
+    <Modal onClose={onClose} className="log-modal" labelledBy="log-modal-title">
+      <button type="button" className="icon-btn icon-btn--sm modal__close" onClick={onClose} aria-label="Günlüğü kapat">
+        <X size={17} />
+      </button>
+      <div className="modal__head">
+        <span className="modal__kicker">Masadan notlar</span>
+        <h2 className="modal__title" id="log-modal-title">
+          Büyü Günlüğü
+        </h2>
+        <p className="modal__lead">Bu elde yaşanan her şey, en yeniden en eskiye.</p>
+      </div>
+      <LogList state={state} />
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Chest widget (fixed lower-left of the game screen)
+// ---------------------------------------------------------------------------
+
+function ChestWidget({
+  state,
+  watching,
+  revealRemainingMs,
+  holdingKey,
+}: {
+  state: PublicState;
+  watching: boolean;
+  revealRemainingMs: number;
+  holdingKey: boolean;
+}) {
+  const { chest } = state;
+  const live = watching && revealRemainingMs > 0;
+  return (
+    <div
+      className={`chest-widget ${chest.opened ? 'is-open' : ''} ${live ? 'is-watching' : ''} ${
+        holdingKey && !chest.opened ? 'has-key' : ''
+      }`}
+    >
+      <div className="chest-widget__art">
+        <ChestArt
+          open={chest.opened}
+          withWand={chest.opened}
+          label={
+            chest.opened
+              ? `Anahtar Sandığı açık. Sandığı ${chest.openedByName ?? 'bir oyuncu'} açtı.`
+              : 'Anahtar Sandığı kilitli. Yalnızca Anahtar Kartı ile açılabilir.'
+          }
+        />
+        {holdingKey && !chest.opened && (
+          <span className="chest-widget__bubble">
+            <KeyRound size={12} /> Anahtar sende!
+          </span>
+        )}
+        {live && (
+          <span className="chest-widget__eye">
+            <Eye size={12} /> {Math.max(0, revealRemainingMs / 1000).toFixed(1).replace('.', ',')} sn
+          </span>
+        )}
+      </div>
+      <div className="chest-widget__label">
+        <span className="chest-widget__title">
+          {chest.opened ? <LockOpen size={12} /> : <Lock size={12} />} Anahtar Sandığı
+        </span>
+        <span className="chest-widget__status">
+          {chest.opened ? `Açıldı · ${chest.openedByName ?? 'Büyücü'}` : 'Kilitli · Anahtar Kartı gerekli'}
+        </span>
+        {live && (
+          <span className="chest-widget__live">
+            <Sparkles size={11} /> Rakipler görünür
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Game screen
+// ---------------------------------------------------------------------------
+
+export function GameScreen({
+  state,
+  overlays,
+  onOverlayDone,
+  muted,
+  onToggleMute,
+  onOpenRules,
+  onLeave,
+  onPlay,
+  onDraw,
+  onRestart,
+  notify,
+  reconnecting = false,
+}: GameScreenProps) {
+  const offsetRef = useServerOffset(state);
+  const { activeReveal, remaining: revealRemaining } = useReveal(state, offsetRef);
+  const [selectedCard, setSelectedCard] = useState<Card | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [shakeCardId, setShakeCardId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [showLog, setShowLog] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [dismissedRound, setDismissedRound] = useState<number | null>(null);
+  const [quickRestarting, setQuickRestarting] = useState(false);
+  const shakeTimer = useRef<number | null>(null);
+  const lastMoveIdRef = useRef(state.lastMove?.id ?? 0);
+
+  const me = state.players.find((player) => player.id === state.you);
+  const opponents = useMemo(() => state.players.filter((player) => player.id !== state.you), [state.players, state.you]);
+  const current = state.players.find((player) => player.id === state.currentId);
+  const isHost = state.you === state.hostId;
+  const isMyTurn = state.phase === 'playing' && state.currentId === state.you;
+  const activeOverlay = overlays[0] ?? null;
+  const winner = state.winnerId ? state.players.find((player) => player.id === state.winnerId) ?? null : null;
+  const revealByMe = Boolean(activeReveal && activeReveal.by === state.you);
+  const revealByOther = Boolean(activeReveal && activeReveal.by !== state.you);
+  const winnerOverlayVisible = state.phase === 'finished' && Boolean(winner) && dismissedRound !== state.round;
+  const resultBarVisible = state.phase === 'finished' && Boolean(winner) && dismissedRound === state.round;
+  const holdingKey = Boolean(me?.hand?.some((card) => card.type === 'key'));
+  const hasPlayable = Boolean(me?.hand?.some((card) => isCardPlayable(card, state.topCard, state.activeColor)));
+  const inviteUrl = buildInviteUrl(state.code);
+  const latestLog = state.log.length > 0 ? state.log[state.log.length - 1] : null;
+  const DirectionIcon = state.direction === 1 ? RotateCw : RotateCcw;
+
+  // Clear a stale selection if the turn ends or the card leaves the hand.
+  useEffect(() => {
+    if (!selectedCard) return;
+    if (!isMyTurn || !me?.hand?.some((card) => card.id === selectedCard.id)) {
+      setSelectedCard(null);
+    }
+  }, [selectedCard, isMyTurn, me?.hand]);
+
+  // Card sounds for moves that do not have an overlay animation.
+  useEffect(() => {
+    const move = state.lastMove;
+    if (!move) return;
+    if (move.id <= lastMoveIdRef.current) return;
+    lastMoveIdRef.current = move.id;
+    if (move.type === 'draw') sfx.draw();
+    else if (move.type === 'play') sfx.card(move.card?.type);
+    else if (move.type === 'start') sfx.roundStart();
+    else if (move.type === 'autoDraw') sfx.draw();
+  }, [state.lastMove]);
+
+  // Tell the key player when their 10 second sight ends.
+  const previousRevealRef = useRef<{ by: string; until: number } | null>(null);
+  useEffect(() => {
+    const currentReveal = activeReveal ? { by: activeReveal.by, until: activeReveal.until } : null;
+    const previous = previousRevealRef.current;
+    if (previous && !currentReveal && previous.by === state.you) {
+      notify('Büyü sona erdi; rakiplerin kartları yeniden gizlendi.', 'info');
+    }
+    previousRevealRef.current = currentReveal;
+  }, [activeReveal, notify, state.you]);
+
+  const shake = (cardId: string) => {
+    if (shakeTimer.current !== null) window.clearTimeout(shakeTimer.current);
+    setShakeCardId(cardId);
+    shakeTimer.current = window.setTimeout(() => setShakeCardId(null), 450);
+  };
+
+  useEffect(
+    () => () => {
+      if (shakeTimer.current !== null) window.clearTimeout(shakeTimer.current);
+    },
+    [],
+  );
+
+  const submitPlay = async (cardId: string, opts: PlayOptions = {}): Promise<boolean> => {
+    if (submitting) return false;
+    setSubmitting(true);
+    try {
+      const result = await onPlay(cardId, opts);
+      if (!result.ok) {
+        notify(result.error ?? 'Bu hamle yapılamadı.', 'error');
+        sfx.error();
+        return false;
+      }
+      setSelectedCard(null);
+      return true;
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Hamle gönderilemedi. Lütfen tekrar dene.', 'error');
+      sfx.error();
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCardClick = (card: Card) => {
+    if (submitting) return;
+    if (state.phase !== 'playing') return;
+    if (!isMyTurn) {
+      sfx.error();
+      notify(current ? `Sıra sende değil; ${current.name} oynuyor.` : 'Sıra sende değil.', 'info');
+      shake(card.id);
+      return;
+    }
+    if (!isCardPlayable(card, state.topCard, state.activeColor)) {
+      sfx.error();
+      notify(
+        `Bu kart şu an oynanamaz. Aktif renk ${COLOR_NAMES[state.activeColor]} ya da üstteki kartla aynı sayı/sembol olmalı.`,
+        'info',
+      );
+      shake(card.id);
+      return;
+    }
+    if (needsColorChoice(card)) {
+      sfx.click();
+      setSelectedCard(card);
+      return;
+    }
+    void submitPlay(card.id, {});
+  };
+
+  const handleDraw = async () => {
+    if (submitting) return;
+    if (!isMyTurn) {
+      notify(current ? `Sıra sende değil; ${current.name} oynuyor.` : 'Sıra sende değil.', 'info');
+      sfx.error();
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const result = await onDraw();
+      if (!result.ok) {
+        notify(result.error ?? 'Kart çekilemedi.', 'error');
+        sfx.error();
+      }
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Kart çekilemedi.', 'error');
+      sfx.error();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCopyInvite = async () => {
+    sfx.click();
+    const ok = await copyText(inviteUrl);
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+      notify('Davet bağlantısı kopyalandı.', 'success');
+    } else {
+      notify('Bağlantı kopyalanamadı. Tarayıcı adresini elle paylaşabilirsin.', 'error');
+    }
+  };
+
+  const handleQuickRestart = async () => {
+    if (quickRestarting) return;
+    setQuickRestarting(true);
+    try {
+      const result = await onRestart();
+      if (!result.ok) {
+        notify(result.error ?? 'Yeni el başlatılamadı.', 'error');
+        sfx.error();
+      }
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Yeni el başlatılamadı.', 'error');
+      sfx.error();
+    } finally {
+      setQuickRestarting(false);
+    }
+  };
+
+  const closeLog = () => setShowLog(false);
+
+  return (
+    <div className="game">
+      <MagicBackground variant="game" />
+
+      <header className="game-top">
+        <div className="game-top__left">
+          <Brand compact />
+        </div>
+        <div className="game-top__center">
+          <button
+            type="button"
+            className="room-pill"
+            onClick={handleCopyInvite}
+            title="Davet bağlantısını kopyala"
+            aria-label={`Oda kodu ${state.code}. Davet bağlantısını kopyala.`}
+          >
+            <Link2 size={14} />
+            <span className="room-pill__label">Oda</span>
+            <strong>{state.code}</strong>
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+          </button>
+          <span className="round-pill">El {Math.max(1, state.round)}</span>
+        </div>
+        <div className="game-top__actions">
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={() => {
+              sfx.click();
+              setShowLog(true);
+            }}
+            aria-label="Hamle geçmişi"
+            title="Hamle geçmişi"
+          >
+            <History size={18} />
+          </button>
+          <button type="button" className="icon-btn" onClick={onOpenRules} aria-label="Kurallar" title="Kurallar">
+            <BookOpen size={18} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Sesi aç' : 'Sesi kapat'}
+            title={muted ? 'Sesi aç' : 'Sesi kapat'}
+          >
+            {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm game-top__leave"
+            onClick={() => {
+              sfx.click();
+              setConfirmLeave(true);
+            }}
+          >
+            <LogOut size={15} />
+            <span>Çık</span>
+          </button>
+        </div>
+      </header>
+
+      <main className={`game-board ${activeReveal ? 'game-board--reveal-active' : ''}`}>
+        {resultBarVisible && winner && (
+          <div className="result-bar glass">
+            <span className="result-bar__text">
+              <Trophy size={16} /> <strong>{winner.name}</strong> bu eli kazandı.
+            </span>
+            <div className="result-bar__actions">
+              {isHost && (
+                <button
+                  type="button"
+                  className="btn btn--gold btn--sm"
+                  onClick={handleQuickRestart}
+                  disabled={quickRestarting}
+                >
+                  {quickRestarting ? <LoaderCircle size={14} className="spin" /> : <RotateCcw size={14} />}
+                  Yeni El
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  sfx.click();
+                  setDismissedRound(null);
+                }}
+              >
+                <Eye size={14} /> Sonucu Gör
+              </button>
+            </div>
+          </div>
+        )}
+
+        {revealByMe && activeReveal && (
+          <div className="reveal-banner" role="status" aria-live="polite">
+            <span className="reveal-banner__icon">
+              <Eye size={18} />
+            </span>
+            <div className="reveal-banner__body">
+              <div className="reveal-banner__top">
+                <strong>Rakiplerin tüm kartları görünür!</strong>
+                <span>{Math.max(0, revealRemaining / 1000).toFixed(1).replace('.', ',')} sn</span>
+              </div>
+              <div className="reveal-banner__bar">
+                <span
+                  style={{
+                    width: `${Math.max(0, Math.min(100, (revealRemaining / REVEAL_MS) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+            <Sparkles size={18} className="reveal-banner__spark" />
+          </div>
+        )}
+
+        <section className="opponents" aria-label="Rakipler">
+          {opponents.map((player) => (
+            <OpponentPanel
+              key={player.id}
+              player={player}
+              isCurrent={state.phase === 'playing' && state.currentId === player.id}
+              revealed={revealByMe && Boolean(player.hand)}
+              revealSeconds={revealRemaining / 1000}
+            />
+          ))}
+        </section>
+
+        <section className="table-center" aria-label="Masa">
+          <div className="table-status">
+            <span className="status-chip status-chip--color">
+              <i className={`color-orb color-orb--${state.activeColor}`} />
+              Aktif renk: <strong>{COLOR_NAMES[state.activeColor]}</strong>
+            </span>
+            <span className="status-chip">
+              <DirectionIcon size={14} />
+              {state.direction === 1 ? 'Saat yönü' : 'Ters yön'}
+            </span>
+            <span className="status-chip status-chip--subtle">
+              <Layers size={13} /> Deste: {state.deckCount}
+            </span>
+          </div>
+
+          {revealByOther && activeReveal && (
+            <div className="reveal-note">
+              <EyeOff size={14} />
+              <span>
+                <strong>{activeReveal.byName}</strong> şu an rakip kartlarını görüyor ·{' '}
+                {Math.max(0, revealRemaining / 1000).toFixed(1).replace('.', ',')} sn
+              </span>
+            </div>
+          )}
+
+          <div className="table-piles">
+            <div className="pile pile--deck">
+              <button
+                type="button"
+                className={`deck-btn ${isMyTurn ? 'is-active' : ''}`}
+                onClick={handleDraw}
+                disabled={!isMyTurn || submitting}
+                aria-label="Desteden bir kart çek ve pas geç"
+                title={isMyTurn ? 'Desteden 1 kart çek ve pas geç' : 'Sıra sende olunca kart çekebilirsin'}
+              >
+                <span className="deck-stack" aria-hidden="true">
+                  <CardBack className="deck-stack__card deck-stack__card--3" style={{ '--cw': '78px' }} />
+                  <CardBack className="deck-stack__card deck-stack__card--2" style={{ '--cw': '78px' }} />
+                  <CardBack className="deck-stack__card deck-stack__card--1" style={{ '--cw': '78px' }} />
+                </span>
+                <span className="deck-badge">{state.deckCount}</span>
+                {isMyTurn && (
+                  <span className="deck-hint">
+                    <Hand size={13} /> Çek &amp; pas geç
+                  </span>
+                )}
+              </button>
+              <span className="pile__label">Deste</span>
+            </div>
+
+            <div className="pile pile--discard">
+              <div className="discard-wrap">
+                <span className={`discard-aura discard-aura--${state.activeColor}`} aria-hidden="true" />
+                {state.topCard ? (
+                  <div className="discard-card" key={state.topCard.id}>
+                    <UnoCard card={state.topCard} style={{ '--cw': '102px' }} />
+                  </div>
+                ) : (
+                  <div className="discard-empty glass">
+                    <HeartIcon size={22} />
+                  </div>
+                )}
+              </div>
+              <span className="pile__label">Masa · {state.topCard ? cardLabel(state.topCard) : 'Bekleniyor'}</span>
+            </div>
+          </div>
+
+          {state.phase === 'playing' ? (
+            <TurnTimer state={state} />
+          ) : (
+            <div className="table-finished">
+              <Trophy size={16} /> El tamamlandı{winner ? ` · Kazanan: ${winner.name}` : ''}
+            </div>
+          )}
+
+          {latestLog && (
+            <p className="last-event" key={latestLog.id}>
+              <Sparkles size={13} />
+              <span>{latestLog.text}</span>
+            </p>
+          )}
+        </section>
+
+        <section className="player-area" data-seat-id={state.you} aria-label="Senin elin">
+          <div className="player-bar glass">
+            <div className="player-bar__me">
+              {me && <AvatarBubble avatar={me.avatar} accent={me.accent} size={38} />}
+              <div className="player-bar__meta">
+                <div className="player-bar__name-row">
+                  <strong>{me?.name ?? 'Sen'}</strong>
+                  <span className="tag tag--rose">Sen</span>
+                </div>
+                <span className="player-bar__sub">
+                  {state.phase === 'finished'
+                    ? 'El bitti'
+                    : isMyTurn
+                      ? !hasPlayable
+                        ? 'Oynanabilir kartın yok · desteden kart çek ve pas geç'
+                        : holdingKey
+                          ? 'Sıra sende · Anahtar Kartı sandığı açabilir!'
+                          : 'Sıra sende · altın ışıklı bir karta dokun'
+                      : current
+                        ? `${current.name} oynuyor…`
+                        : 'Bekleniyor…'}
+                </span>
+              </div>
+            </div>
+
+            <div className="player-bar__right">
+              <span className="player-bar__score" title="Toplam puan">
+                <Trophy size={14} /> <strong>{me?.score ?? 0}</strong> puan
+              </span>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm player-bar__draw"
+                onClick={handleDraw}
+                disabled={!isMyTurn || submitting}
+                title="Desteden bir kart çek ve sırayı devret"
+              >
+                {submitting ? <LoaderCircle size={15} className="spin" /> : <Hand size={15} />}
+                Kart Çek &amp; Pas
+              </button>
+            </div>
+          </div>
+
+          <PlayerHand
+            cards={me?.hand ?? []}
+            isMyTurn={isMyTurn}
+            topCard={state.topCard}
+            activeColor={state.activeColor}
+            submitting={submitting}
+            shakeCardId={shakeCardId}
+            onCardClick={handleCardClick}
+          />
+        </section>
+      </main>
+
+      <ChestWidget
+        state={state}
+        watching={revealByMe}
+        revealRemainingMs={revealRemaining}
+        holdingKey={holdingKey}
+      />
+
+      <aside className="game-log glass" aria-label="Hamle günlüğü">
+        <div className="game-log__head">
+          <History size={15} />
+          <span>Büyü Günlüğü</span>
+        </div>
+        <LogList state={state} limit={7} />
+      </aside>
+
+      {selectedCard && (
+        <PlayChoiceModal
+          card={selectedCard}
+          opponents={opponents}
+          submitting={submitting}
+          onSubmit={(opts) => {
+            if (selectedCard) void submitPlay(selectedCard.id, opts);
+          }}
+          onCancel={() => {
+            if (!submitting) setSelectedCard(null);
+          }}
+        />
+      )}
+
+      {showLog && <LogModal state={state} onClose={closeLog} />}
+
+      <ConfirmDialog
+        open={confirmLeave}
+        title={isHost ? 'Odayı kapatmak istiyor musun?' : 'Odadan ayrılmak istiyor musun?'}
+        text={
+          isHost
+            ? 'Oda sahibi olarak ayrılırsan masa kapanır ve arkadaşların da odadan çıkarılır.'
+            : 'Ayrılırsan elindeki kartlar masadan kalkar; arkadaşların oyuna devam eder.'
+        }
+        confirmLabel={isHost ? 'Odayı Kapat ve Ayrıl' : 'Odadan Ayrıl'}
+        tone="danger"
+        onCancel={() => setConfirmLeave(false)}
+        onConfirm={() => {
+          setConfirmLeave(false);
+          onLeave();
+        }}
+      />
+
+      {activeOverlay?.event.type === 'keyOpened' && (
+        <KeyRevealOverlay
+          key={activeOverlay.key}
+          event={activeOverlay.event}
+          forViewer={activeOverlay.event.byId === state.you}
+          onDone={() => onOverlayDone(activeOverlay.key)}
+        />
+      )}
+      {activeOverlay?.event.type === 'hogwartsSwap' && (
+        <HogwartsSwapOverlay
+          key={activeOverlay.key}
+          event={activeOverlay.event}
+          onDone={() => onOverlayDone(activeOverlay.key)}
+        />
+      )}
+
+      {winnerOverlayVisible && winner && (
+        <WinOverlay
+          state={state}
+          onRestart={onRestart}
+          onLeave={onLeave}
+          onDismiss={() => {
+            sfx.click();
+            setDismissedRound(state.round);
+          }}
+        />
+      )}
+      {reconnecting && <span className="sr-only">Bağlantı yeniden kuruluyor</span>}
+    </div>
+  );
+}

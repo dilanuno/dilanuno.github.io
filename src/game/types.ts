@@ -1,0 +1,222 @@
+export type CardColor = 'red' | 'yellow' | 'green' | 'blue';
+
+export type CardType =
+  | 'number'
+  | 'skip'
+  | 'reverse'
+  | 'draw2'
+  | 'wild'
+  | 'wild4'
+  | 'key'
+  | 'hogwarts';
+
+export interface Card {
+  id: string;
+  type: CardType;
+  /** null for wild cards, key and Hogwarts cards */
+  color: CardColor | null;
+  /** only used by number cards: '0' ... '9' */
+  value?: string;
+}
+
+export interface PlayerProfile {
+  name: string;
+  avatar: string;
+  accent: string;
+}
+
+export interface Player extends PlayerProfile {
+  id: string;
+  token: string;
+  connected: boolean;
+  hand: Card[];
+  score: number;
+}
+
+export interface ChestState {
+  opened: boolean;
+  openedBy: string | null;
+  openedByName: string | null;
+}
+
+export interface RevealState {
+  by: string;
+  byName: string;
+  until: number;
+}
+
+export type LogKind = 'info' | 'play' | 'draw' | 'magic' | 'system' | 'penalty' | 'win';
+
+export interface LogEntry {
+  id: number;
+  text: string;
+  kind: LogKind;
+}
+
+export type MoveType =
+  | 'start'
+  | 'play'
+  | 'draw'
+  | 'timeout'
+  | 'autoDraw'
+  | 'win'
+  | 'join'
+  | 'leave'
+  | 'key'
+  | 'hogwarts';
+
+export interface LastMove {
+  id: number;
+  type: MoveType;
+  playerId?: string;
+  playerName?: string;
+  card?: Card;
+  color?: CardColor;
+  targetId?: string;
+  targetName?: string;
+  auto?: boolean;
+  label?: string;
+}
+
+export type RoomPhase = 'lobby' | 'playing' | 'finished';
+
+/** The complete, authoritative room state. It only lives on the host device. */
+export interface RoomState {
+  code: string;
+  hostId: string;
+  phase: RoomPhase;
+  players: Player[];
+  deck: Card[];
+  discard: Card[];
+  activeColor: CardColor;
+  direction: 1 | -1;
+  currentIndex: number;
+  chest: ChestState;
+  reveal: RevealState | null;
+  turnDeadline: number | null;
+  turnMs: number;
+  revealMs: number;
+  round: number;
+  winnerId: string | null;
+  log: LogEntry[];
+  lastMove: LastMove | null;
+  createdAt: number;
+  nextLogId: number;
+  nextMoveId: number;
+  nextCardSeq: number;
+}
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  avatar: string;
+  accent: string;
+  connected: boolean;
+  score: number;
+  cardCount: number;
+  /** Present for the viewer's own player and for opponents while a reveal is active. */
+  hand?: Card[];
+}
+
+export interface PublicReveal {
+  by: string;
+  byName: string;
+  until: number;
+  remainingMs: number;
+}
+
+/** Personalized state that each player receives. Opponent hands are stripped unless revealed. */
+export interface PublicState {
+  code: string;
+  phase: RoomPhase;
+  hostId: string;
+  you: string;
+  players: PublicPlayer[];
+  activeColor: CardColor;
+  direction: 1 | -1;
+  currentId: string | null;
+  deckCount: number;
+  topCard: Card | null;
+  discardCount: number;
+  chest: ChestState;
+  reveal: PublicReveal | null;
+  turnDeadline: number | null;
+  turnMs: number;
+  round: number;
+  winnerId: string | null;
+  log: LogEntry[];
+  lastMove: LastMove | null;
+  serverNow: number;
+}
+
+export type AnimationEvent =
+  | {
+      id: string;
+      type: 'keyOpened';
+      byId: string;
+      byName: string;
+      firstOpen: boolean;
+      revealMs: number;
+      targetIds: string[];
+    }
+  | {
+      id: string;
+      type: 'hogwartsSwap';
+      actorId: string;
+      actorName: string;
+      targetId: string;
+      targetName: string;
+      actorOldCount: number;
+      targetOldCount: number;
+    }
+  | {
+      id: string;
+      type: 'timeout';
+      playerId: string;
+      playerName: string;
+      cardLabel?: string;
+    }
+  | {
+      id: string;
+      type: 'autoDraw';
+      playerId: string;
+      playerName: string;
+      count: number;
+      color: CardColor;
+    }
+  | {
+      id: string;
+      type: 'win';
+      winnerId: string;
+      winnerName: string;
+    };
+
+export interface PlayOptions {
+  color?: CardColor;
+  targetId?: string;
+  /** Set only by the host's automatic timeout move. */
+  auto?: boolean;
+}
+
+export interface ActionResult {
+  ok: boolean;
+  error?: string;
+  animations?: AnimationEvent[];
+}
+
+export interface Timing {
+  turnMs: number;
+  revealMs: number;
+}
+
+export interface StoredGuestSession {
+  role: 'guest';
+  code: string;
+  token: string;
+  playerId: string;
+}
+
+export interface StoredHostSession {
+  role: 'host';
+  code: string;
+}
