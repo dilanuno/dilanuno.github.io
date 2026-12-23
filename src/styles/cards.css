@@ -565,6 +565,174 @@
   background: var(--card-blue);
 }
 
+/* Dobby card */
+
+.card-type-dobby {
+  background: linear-gradient(140deg, #fff2c8 0%, #e7b154 24%, #2f8a73 52%, #f4cf84 76%, #17545a 100%);
+}
+
+.card-face__inner--dobby {
+  inset: 5.6cqw;
+  border-radius: 4.8cqw;
+  background: radial-gradient(ellipse at 50% 32%, #45b394 0%, #1f7368 32%, #0d3d47 64%, #061c27 100%);
+  box-shadow:
+    inset 0 0 0 0.55cqw rgba(255, 235, 190, 0.68),
+    inset 0 0 4cqw rgba(0, 0, 0, 0.35),
+    0 0 2cqw rgba(0, 0, 0, 0.5);
+}
+
+.dobby-face__rays {
+  position: absolute;
+  inset: -20%;
+  background: repeating-conic-gradient(from 0deg at 50% 42%, rgba(255, 230, 160, 0.09) 0deg 6deg, transparent 6deg 14deg);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.dobby-face__spark {
+  position: absolute;
+  z-index: 1;
+  color: #ffe6a3;
+  line-height: 1;
+  text-shadow: 0 0 2cqw rgba(255, 214, 130, 0.9);
+  animation: starPulse 3s ease-in-out infinite alternate;
+}
+
+.dobby-face__spark--1 {
+  top: 9%;
+  left: 14%;
+  font-size: 5.4cqw;
+}
+
+.dobby-face__spark--2 {
+  top: 35%;
+  right: 12%;
+  font-size: 5.8cqw;
+  color: #b8f3dc;
+  animation-delay: -1s;
+}
+
+.dobby-face__spark--3 {
+  top: 55%;
+  left: 10%;
+  font-size: 4.4cqw;
+  animation-delay: -2s;
+}
+
+.dobby-face__spark--4 {
+  top: 7%;
+  right: 17%;
+  font-size: 8cqw;
+  color: #ffd0e2;
+  animation-delay: -0.5s;
+}
+
+.dobby-face__scene {
+  position: absolute;
+  left: 50%;
+  top: 1%;
+  z-index: 2;
+  width: 88%;
+  height: 82%;
+  filter: drop-shadow(0 2cqw 2.4cqw rgba(0, 0, 0, 0.45));
+  transform: translateX(-50%);
+}
+
+.dobby-face__scene .dobby-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dobby-face__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6.6%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1cqw;
+  text-align: center;
+}
+
+.dobby-face__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 9.4cqw;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  background: linear-gradient(180deg, #fff9e8 0%, #ffe1a1 45%, #e8b257 80%, #fff0c4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.8cqw 1.2cqw rgba(0, 0, 0, 0.7));
+}
+
+.dobby-face__sub {
+  padding-left: 0.12em;
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 3.5cqw;
+  letter-spacing: 0.12em;
+  color: #c9fbe6;
+  text-shadow: 0 0.5cqw 0.9cqw rgba(0, 0, 0, 0.7);
+}
+
+.card-type-dobby .card-corner {
+  color: #ffeab9;
+  -webkit-text-stroke: 0.38cqw rgba(8, 18, 20, 0.85);
+}
+
+.dobby-art__swirl {
+  transform-box: view-box;
+  transform-origin: 110px 126px;
+  animation: dobbySwirl 18s linear infinite;
+}
+
+.dobby-art__socks {
+  animation: dobbySocks 3.4s ease-in-out infinite alternate;
+}
+
+.dobby-art__snap-burst {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dobbySnapPulse 1.5s ease-in-out infinite alternate;
+}
+
+.dobby-art__snap-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dobbySnapPulse 1.2s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes dobbySwirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dobbySocks {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes dobbySnapPulse {
+  from {
+    opacity: 0.65;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Card back — ♥DİLAN♥                                                 */
 /* ------------------------------------------------------------------ */

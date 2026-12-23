@@ -6,6 +6,7 @@ import {
   Ban,
   CheckCircle2,
   Clock,
+  Hand,
   KeyRound,
   Landmark,
   Layers,
@@ -77,12 +78,14 @@ const RULE_ICONS: Record<RuleSection['icon'], ReactNode> = {
   ban: <Ban size={18} />,
   key: <KeyRound size={18} />,
   castle: <Landmark size={18} />,
+  dobby: <Hand size={18} />,
   repeat: <Repeat2 size={18} />,
   users: <Users size={18} />,
 };
 
 const SAMPLE_KEY: Card = { id: 'rule-key', type: 'key', color: null };
 const SAMPLE_HOGWARTS: Card = { id: 'rule-hogwarts', type: 'hogwarts', color: null };
+const SAMPLE_DOBBY: Card = { id: 'rule-dobby', type: 'dobby', color: null };
 
 export function RulesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
@@ -96,7 +99,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
         <h2 className="modal__title" id="rules-title">
           Nasıl Oynanır?
         </h2>
-        <p className="modal__lead">Klasik UNO + Dilan için yazılmış üç büyülü kural.</p>
+        <p className="modal__lead">Klasik UNO + Dilan için yazılmış büyülü özel kartlar.</p>
       </div>
 
       <div className="rules-samples">
@@ -112,6 +115,13 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
           <div>
             <strong>Hogwarts Kartı</strong>
             <span>Tüm elini seçtiğin rakibin eliyle havada uçurarak değiştirir.</span>
+          </div>
+        </div>
+        <div className="rules-sample">
+          <UnoCard card={SAMPLE_DOBBY} className="rules-sample__card" />
+          <div>
+            <strong>Dobby Kartı</strong>
+            <span>Parmak şıklatır, rakibin renkli kartlarını seçtiğin renge çevirir.</span>
           </div>
         </div>
       </div>

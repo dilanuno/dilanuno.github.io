@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Card } from '../game/types';
-import { HogwartsScene, KeyArt } from './Art';
+import { DobbyArt, HogwartsScene, KeyArt } from './Art';
 
 export function SkipGlyph({ className = '' }: { className?: string }) {
   return (
@@ -35,6 +35,15 @@ export function SwapGlyph({ className = '' }: { className?: string }) {
       <path d="M27 9 L36 18 L27 27" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M40 30 H12" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" />
       <path d="M21 21 L12 30 L21 39" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function SnapGlyph({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M24 6 L28 19 L41 23 L28 27 L24 41 L20 27 L7 23 L20 19Z" fill="currentColor" />
+      <path d="M38 9 L40 14 M43 18 L38 19 M10 35 L13 31 M15 41 L16 36 M38 36 L34 33" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
     </svg>
   );
 }
@@ -112,6 +121,8 @@ function cornerContent(card: Card): { node: ReactNode; wide: boolean; icon: bool
       return { node: '+4', wide: true, icon: false };
     case 'hogwarts':
       return { node: <SwapGlyph />, wide: false, icon: true };
+    case 'dobby':
+      return { node: <SnapGlyph />, wide: false, icon: true };
     default:
       return { node: '', wide: false, icon: false };
   }
@@ -226,6 +237,27 @@ function HogwartsFace({ card }: { card: Card }) {
   );
 }
 
+function DobbyFace({ card }: { card: Card }) {
+  return (
+    <div className="card-face__inner card-face__inner--dobby">
+      <div className="dobby-face__rays" />
+      <span className="dobby-face__spark dobby-face__spark--1">✦</span>
+      <span className="dobby-face__spark dobby-face__spark--2">✧</span>
+      <span className="dobby-face__spark dobby-face__spark--3">✦</span>
+      <span className="dobby-face__spark dobby-face__spark--4">·</span>
+      <Corner card={card} position="tl" dark />
+      <Corner card={card} position="tr" dark />
+      <div className="dobby-face__scene">
+        <DobbyArt />
+      </div>
+      <div className="dobby-face__label">
+        <span className="dobby-face__title">DOBBY</span>
+        <span className="dobby-face__sub">PARMAK ŞIKLAT</span>
+      </div>
+    </div>
+  );
+}
+
 export function UnoCard({
   card,
   faceDown = false,
@@ -250,6 +282,7 @@ export function UnoCard({
       {card.type === 'wild4' ? <Wild4Face card={card} /> : null}
       {card.type === 'key' ? <KeyFace card={card} /> : null}
       {card.type === 'hogwarts' ? <HogwartsFace card={card} /> : null}
+      {card.type === 'dobby' ? <DobbyFace card={card} /> : null}
     </div>
   );
 }

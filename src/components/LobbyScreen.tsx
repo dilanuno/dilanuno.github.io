@@ -29,6 +29,7 @@ import { CardBack, UnoCard } from './UnoCard';
 
 const SAMPLE_KEY: Card = { id: 'lobby-key', type: 'key', color: null };
 const SAMPLE_HOGWARTS: Card = { id: 'lobby-hogwarts', type: 'hogwarts', color: null };
+const SAMPLE_DOBBY: Card = { id: 'lobby-dobby', type: 'dobby', color: null };
 
 export interface LobbyScreenProps {
   state: PublicState;
@@ -233,6 +234,9 @@ export function LobbyScreen({
               <div className="lobby-cards__item lobby-cards__item--hogwarts">
                 <UnoCard card={SAMPLE_HOGWARTS} />
               </div>
+              <div className="lobby-cards__item lobby-cards__item--dobby">
+                <UnoCard card={SAMPLE_DOBBY} />
+              </div>
             </div>
             <div className="lobby-cards__copy">
               <span className="lobby-cards__title">
@@ -244,6 +248,9 @@ export function LobbyScreen({
                 </li>
                 <li>
                   <Landmark size={14} /> <strong>Hogwarts Kartı:</strong> tüm elleri havada uçurarak değiştirir.
+                </li>
+                <li>
+                  <Sparkles size={14} /> <strong>Dobby Kartı:</strong> parmak şıklatır, rakibin renkli kartlarını seçtiğin renge çevirir.
                 </li>
                 <li>
                   <Heart size={14} /> <strong>♥DİLAN♥</strong> kapalı kartlar ve 15 saniyelik hamle barı.

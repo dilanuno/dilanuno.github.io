@@ -36,6 +36,7 @@ import { CardBack, UnoCard } from './UnoCard';
 
 const SAMPLE_KEY: Card = { id: 'home-key', type: 'key', color: null };
 const SAMPLE_HOGWARTS: Card = { id: 'home-hogwarts', type: 'hogwarts', color: null };
+const SAMPLE_DOBBY: Card = { id: 'home-dobby', type: 'dobby', color: null };
 
 const PROFILE_KEY = 'dilan-uno-profile-v1';
 
@@ -392,13 +393,16 @@ export function HomeScreen({
               <div className="showcase-card showcase-card--hogwarts">
                 <UnoCard card={SAMPLE_HOGWARTS} />
               </div>
+              <div className="showcase-card showcase-card--dobby">
+                <UnoCard card={SAMPLE_DOBBY} />
+              </div>
               <div className="showcase-glow" />
             </div>
             <div className="showcase-note">
               <Stars count={3} />
               <p>
                 <strong>♥DİLAN♥</strong> kapalı kartların sırtında. <br />
-                Anahtar sandığı, Hogwarts ise elleri değiştirir.
+                Anahtar sandığı açar, Hogwarts elleri, Dobby renkleri değiştirir.
               </p>
             </div>
           </div>

@@ -8,12 +8,13 @@ export type CardType =
   | 'wild'
   | 'wild4'
   | 'key'
-  | 'hogwarts';
+  | 'hogwarts'
+  | 'dobby';
 
 export interface Card {
   id: string;
   type: CardType;
-  /** null for wild cards, key and Hogwarts cards */
+  /** null for wild cards, key, Hogwarts and Dobby cards */
   color: CardColor | null;
   /** only used by number cards: '0' ... '9' */
   value?: string;
@@ -63,7 +64,8 @@ export type MoveType =
   | 'join'
   | 'leave'
   | 'key'
-  | 'hogwarts';
+  | 'hogwarts'
+  | 'dobby';
 
 export interface LastMove {
   id: number;
@@ -152,6 +154,20 @@ export interface PublicState {
 export type AnimationEvent =
   | {
       id: string;
+      type: 'cardPlayed';
+      playerId: string;
+      playerName: string;
+      card: Card;
+    }
+  | {
+      id: string;
+      type: 'cardDrawn';
+      playerId: string;
+      playerName: string;
+      count: number;
+    }
+  | {
+      id: string;
       type: 'keyOpened';
       byId: string;
       byName: string;
@@ -168,6 +184,19 @@ export type AnimationEvent =
       targetName: string;
       actorOldCount: number;
       targetOldCount: number;
+    }
+  | {
+      id: string;
+      type: 'dobbySnap';
+      actorId: string;
+      actorName: string;
+      targetId: string;
+      targetName: string;
+      color: CardColor;
+      /** Number of colored (number / action) cards in the target's hand that were affected. */
+      coloredCardCount: number;
+      /** How many of those cards actually changed color. */
+      changedCount: number;
     }
   | {
       id: string;

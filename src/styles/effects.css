@@ -710,6 +710,390 @@
 }
 
 /* ================================================================== */
+/* TABLE FLIGHTS: cards flying to the discard pile or from the deck    */
+/* ================================================================== */
+
+.table-flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 70;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.table-flight::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at center, rgba(255, 220, 150, 0.55), transparent 70%);
+  filter: blur(10px);
+}
+
+.table-flight--draw::before {
+  background: radial-gradient(ellipse at center, rgba(140, 255, 215, 0.5), transparent 70%);
+}
+
+.table-flight--play .uno-card {
+  box-shadow:
+    0 0 0 2px rgba(255, 240, 190, 0.68),
+    0 0 28px rgba(247, 200, 110, 0.58),
+    0 14px 26px rgba(0, 0, 0, 0.5);
+}
+
+.table-flight--draw .uno-card {
+  box-shadow:
+    0 0 0 2px rgba(168, 255, 228, 0.58),
+    0 0 30px rgba(90, 230, 180, 0.58),
+    0 12px 24px rgba(0, 0, 0, 0.5);
+}
+
+.table-flight__spark {
+  position: absolute;
+  top: -9px;
+  right: -10px;
+  font-size: 18px;
+  line-height: 1;
+  color: #fff3c9;
+  text-shadow: 0 0 12px rgba(255, 220, 150, 0.95);
+  animation: starPulse 0.5s ease-in-out infinite alternate;
+}
+
+.table-flight--draw .table-flight__spark {
+  color: #b8f3dc;
+  text-shadow: 0 0 12px rgba(140, 255, 215, 0.95);
+}
+
+/* ================================================================== */
+/* DOBBY CARD OVERLAY: finger snap, apparition and recolour spell      */
+/* ================================================================== */
+
+.fx-dobby {
+  --dobby-color: #56d69a;
+  --dobby-color-soft: rgba(86, 214, 154, 0.4);
+  animation: fxDobbyLife 3.8s ease both;
+}
+
+.fx-dobby__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 52% 56% at 50% 50%, var(--dobby-color-soft), transparent 64%),
+    radial-gradient(ellipse 62% 64% at 22% 76%, rgba(60, 220, 160, 0.26), transparent 70%),
+    radial-gradient(ellipse 58% 58% at 78% 22%, rgba(255, 208, 120, 0.24), transparent 70%),
+    linear-gradient(180deg, rgba(4, 14, 18, 0.66), rgba(5, 16, 24, 0.8));
+  animation: fxDobbyBackdrop 3.8s ease both;
+}
+
+.fx-dobby__rings {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  z-index: 1;
+}
+
+.fx-dobby__rings span {
+  position: absolute;
+  width: 44vmin;
+  height: 44vmin;
+  margin: -22vmin;
+  border-radius: 50%;
+  border: 2px dashed rgba(160, 255, 220, 0.62);
+  box-shadow:
+    0 0 30px rgba(100, 255, 200, 0.24),
+    inset 0 0 34px rgba(100, 255, 200, 0.14);
+  opacity: 0;
+  animation: fxDobbyRing 2.6s ease-out both;
+}
+
+.fx-dobby__rings span:nth-child(2) {
+  width: 58vmin;
+  height: 58vmin;
+  margin: -29vmin;
+  border-style: solid;
+  border-color: rgba(255, 224, 150, 0.42);
+  animation-delay: 0.18s;
+}
+
+.fx-dobby__rings span:nth-child(3) {
+  width: 72vmin;
+  height: 72vmin;
+  margin: -36vmin;
+  border-color: var(--dobby-color);
+  animation-delay: 0.36s;
+}
+
+.fx-dobby__smoke {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.fx-dobby__smoke span {
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  width: 22vmin;
+  height: 22vmin;
+  margin: -11vmin;
+  border-radius: 48% 52% 55% 45%;
+  background: radial-gradient(circle at 40% 36%, rgba(214, 255, 238, 0.9), rgba(86, 214, 154, 0.42) 42%, transparent 72%);
+  filter: blur(12px);
+  opacity: 0;
+  animation: fxDobbySmoke 3.8s ease-out both;
+}
+
+.fx-dobby__smoke span:nth-child(2) {
+  background: radial-gradient(circle at 45% 40%, rgba(255, 238, 190, 0.88), rgba(255, 202, 110, 0.38) 42%, transparent 72%);
+  animation-delay: 0.08s;
+  translate: 18vmin -10vmin;
+}
+
+.fx-dobby__smoke span:nth-child(3) {
+  background: radial-gradient(circle at 45% 40%, var(--dobby-color), transparent 68%);
+  animation-delay: 0.16s;
+  translate: -20vmin 8vmin;
+}
+
+.fx-dobby__smoke span:nth-child(4) {
+  animation-delay: 0.24s;
+  translate: 7vmin 20vmin;
+}
+
+.fx-dobby__figure {
+  position: absolute;
+  top: 53%;
+  left: 50%;
+  z-index: 5;
+  width: min(46vmin, 305px);
+  aspect-ratio: 220 / 250;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  animation: fxDobbyFigure 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.fx-dobby__halo {
+  position: absolute;
+  inset: 6% 2%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 245, 210, 0.8) 0%, rgba(106, 236, 190, 0.5) 34%, var(--dobby-color-soft) 55%, transparent 74%);
+  filter: blur(20px);
+  animation: fxDobbyHalo 0.7s ease-in-out infinite alternate;
+}
+
+.fx-dobby__art {
+  position: absolute;
+  inset: 0;
+  filter:
+    drop-shadow(0 0 22px rgba(255, 230, 160, 0.55))
+    drop-shadow(0 14px 24px rgba(0, 0, 0, 0.5));
+}
+
+.fx-dobby__art .dobby-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fx-dobby__snap-ring {
+  position: absolute;
+  top: 48%;
+  left: 72%;
+  width: 36vmin;
+  height: 36vmin;
+  margin: -18vmin;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 232, 170, 0.95);
+  box-shadow:
+    0 0 30px rgba(255, 220, 140, 0.65),
+    inset 0 0 24px rgba(255, 220, 140, 0.35);
+  opacity: 0;
+  animation: fxDobbySnapRing 3.8s ease-out both;
+  pointer-events: none;
+}
+
+.fx-dobby__snap-word {
+  position: absolute;
+  top: 24%;
+  left: 63%;
+  z-index: 3;
+  opacity: 0;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(25px, 4.6vw, 50px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: #fff6d6;
+  text-shadow:
+    0 3px 0 #7b4a16,
+    0 0 22px rgba(255, 214, 130, 0.95),
+    0 8px 20px rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  animation: fxDobbySnapWord 3.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  pointer-events: none;
+}
+
+.fx-dobby__flash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 8;
+  width: 86vmax;
+  height: 86vmax;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 244, 0.92) 0%,
+    rgba(178, 255, 226, 0.5) 22%,
+    var(--dobby-color-soft) 40%,
+    transparent 62%
+  );
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+  animation: fxDobbyFlash 3.8s ease-out both;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.fx-dobby__sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+}
+
+.fx-dobby__sparks span {
+  position: absolute;
+  display: block;
+  line-height: 1;
+  opacity: 0;
+  text-shadow: 0 0 14px currentColor;
+  animation: fxSparkBurst var(--duration, 1.8s) cubic-bezier(0.15, 0.65, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.fx-dobby__flights {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+}
+
+.fx-dobby__flight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 2px solid rgba(255, 247, 220, 0.92);
+  background: linear-gradient(145deg, #fff9e8 0%, var(--dobby-color) 44%, #0b2b27 135%);
+  box-shadow:
+    0 0 0 2px rgba(8, 28, 24, 0.42),
+    0 0 26px var(--dobby-color),
+    0 10px 22px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.fx-dobby__flight::before {
+  content: '';
+  position: absolute;
+  inset: 11%;
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+
+.fx-dobby__flight-spark {
+  color: #fff9e8;
+  font-size: 15px;
+  line-height: 1;
+  text-shadow: 0 0 9px rgba(255, 255, 255, 0.95);
+}
+
+.fx-dobby__title {
+  position: absolute;
+  top: clamp(42px, 7.5vh, 92px);
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: min(93vw, 880px);
+  text-align: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: fxDobbyTitle 3.8s ease both;
+}
+
+.fx-dobby__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(150, 255, 215, 0.46);
+  background: rgba(7, 28, 25, 0.74);
+  color: #c8ffe6;
+  font-family: var(--font-caps);
+  font-weight: 600;
+  font-size: clamp(11px, 1.1vw, 13px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.fx-dobby__title h2 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(27px, 4.5vw, 58px);
+  line-height: 1.12;
+  background: linear-gradient(110deg, #d7ffef 0%, #ffe6aa 42%, #ffb8d7 76%, #b8f3dc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 22px rgba(100, 255, 200, 0.28));
+}
+
+.fx-dobby__title p {
+  margin: 0;
+  padding: 5px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(6, 20, 24, 0.62);
+  font-family: var(--font-serif);
+  font-size: clamp(17px, 1.9vw, 23px);
+  line-height: 1.55;
+  color: #f4f1e6;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.fx-dobby__title p strong {
+  color: #fff7e0;
+  font-weight: 700;
+}
+
+.fx-dobby__color {
+  display: inline-block;
+  margin: 0 0.18em;
+  padding: 0 0.42em;
+  border-radius: 0.42em;
+  background: var(--dobby-color);
+  color: #1c1408;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  line-height: 1.35;
+  box-shadow: 0 0 18px var(--dobby-color-soft);
+}
+
+/* ================================================================== */
 /* WIN OVERLAY                                                         */
 /* ================================================================== */
 
@@ -1411,6 +1795,279 @@
   }
 }
 
+/* Dobby overlay keyframes */
+
+@keyframes fxDobbyLife {
+  0% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fxDobbyBackdrop {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fxDobbyRing {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  10% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes fxDobbySmoke {
+  0%,
+  34% {
+    opacity: 0;
+    transform: scale(0.3) translateY(10px);
+  }
+  46% {
+    opacity: 0.85;
+    transform: scale(1.1) translateY(0);
+  }
+  58% {
+    opacity: 0.55;
+    transform: scale(1.5) translateY(-18px);
+  }
+  76% {
+    opacity: 0;
+    transform: scale(1.9) translateY(-50px);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2) translateY(-60px);
+  }
+}
+
+@keyframes fxDobbyFigure {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate(-50%, -50%) translateY(34px) scale(0.15) rotate(-9deg);
+  }
+  7% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(-50%, -50%) translateY(0) scale(1.14) rotate(3deg);
+  }
+  11% {
+    transform: translate(-50%, -50%) translateY(-2px) scale(0.97) rotate(-2deg);
+  }
+  16% {
+    transform: translate(-50%, -50%) translateY(0) scale(1.05) rotate(3deg);
+  }
+  21% {
+    transform: translate(-50%, -50%) translateY(-3px) scale(0.96) rotate(-3deg);
+  }
+  26% {
+    transform: translate(-50%, -50%) translateY(0) scale(1.08) rotate(2deg);
+  }
+  34% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(-50%, -50%) translateY(0) scale(1) rotate(0deg);
+  }
+  46% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate(-50%, -50%) translateY(-5px) scale(1.05) rotate(0deg);
+  }
+  56% {
+    opacity: 0;
+    filter: blur(9px);
+    transform: translate(-50%, -50%) translateY(-62px) scale(0.45) rotate(9deg);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translate(-50%, -50%) translateY(-85px) scale(0.3) rotate(14deg);
+  }
+}
+
+@keyframes fxDobbyHalo {
+  from {
+    opacity: 0.62;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes fxDobbySnapRing {
+  0%,
+  17% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  21% {
+    opacity: 0.95;
+    transform: scale(0.55);
+  }
+  27% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+  34% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  37% {
+    opacity: 0.9;
+    transform: scale(0.6);
+  }
+  44% {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+  50% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  54% {
+    opacity: 0.8;
+    transform: scale(0.7);
+  }
+  62% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes fxDobbySnapWord {
+  0%,
+  17% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-18deg);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.3) rotate(-10deg);
+  }
+  24% {
+    opacity: 1;
+    transform: scale(1) rotate(-10deg);
+  }
+  29% {
+    opacity: 0;
+    transform: scale(0.75) rotate(-8deg);
+  }
+  32% {
+    opacity: 0;
+    transform: scale(0.3) rotate(4deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.35) rotate(4deg);
+  }
+  39% {
+    opacity: 1;
+    transform: scale(1) rotate(4deg);
+  }
+  45% {
+    opacity: 0;
+    transform: scale(0.75) rotate(4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.75) rotate(4deg);
+  }
+}
+
+@keyframes fxDobbyFlash {
+  0%,
+  18% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  21% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(0.55);
+  }
+  28% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  33% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  37% {
+    opacity: 0.7;
+    transform: translate(-50%, -50%) scale(0.5);
+  }
+  44% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+  48% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  53% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  62% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.2);
+  }
+}
+
+@keyframes fxDobbyTitle {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(14px) scale(0.94);
+  }
+  7% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  87% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px) scale(0.98);
+  }
+}
+
 /* ================================================================== */
 /* RESPONSIVE: overlays                                                */
 /* ================================================================== */
@@ -1471,6 +2128,37 @@
     height: 76vmin;
   }
 
+  .fx-dobby__title {
+    top: 42px;
+    gap: 7px;
+  }
+
+  .fx-dobby__title h2 {
+    font-size: clamp(25px, 7.3vw, 34px);
+  }
+
+  .fx-dobby__title p {
+    font-size: 15.5px;
+    padding: 4px 12px;
+  }
+
+  .fx-dobby__figure {
+    top: 55%;
+    width: min(56vmin, 250px);
+  }
+
+  .fx-dobby__snap-word {
+    top: 25%;
+    left: 60%;
+    font-size: 29px;
+  }
+
+  .fx-dobby__snap-ring {
+    width: 42vmin;
+    height: 42vmin;
+    margin: -21vmin;
+  }
+
   .win-card {
     padding: 24px 16px 20px;
     border-radius: 26px;
@@ -1501,5 +2189,14 @@
 
   .fx-swap__ring--three {
     display: none;
+  }
+
+  .fx-dobby__title p {
+    font-size: 14.5px;
+    max-width: 96vw;
+  }
+
+  .fx-dobby__snap-word {
+    font-size: 25px;
   }
 }

@@ -373,9 +373,11 @@ export function playCard(
   }
 
   let target: Player | undefined;
-  if (card.type === 'hogwarts') {
+  if (card.type === 'hogwarts' || card.type === 'dobby') {
     const opponents = room.players.filter((p) => p.id !== player.id);
-    if (opponents.length === 0) return fail('El değiştirecek bir rakip yok.');
+    if (opponents.length === 0) {
+      return fail(card.type === 'hogwarts' ? 'El değiştirecek bir rakip yok.' : 'Etkilenecek bir rakip yok.');
+    }
     if (opts.targetId) {
       target = opponents.find((p) => p.id === opts.targetId);
       if (!target) return fail('Seçilen rakip bulunamadı.');
@@ -383,7 +385,11 @@ export function playCard(
       // Two-player game: the only opponent is the target automatically.
       target = opponents[0];
     } else {
-      return fail('Hogwarts kartı için bir rakip seçmelisin.');
+      return fail(
+        card.type === 'hogwarts'
+          ? 'Hogwarts kartı için bir rakip seçmelisin.'
+          : 'Dobby kartı için bir rakip seçmelisin.',
+      );
     }
   }
 
@@ -393,10 +399,67 @@ export function playCard(
   // Move the card from the hand to the discard pile.
   player.hand.splice(cardIndex, 1);
   room.discard.push(card);
-  if (chosenColor) room.activeColor = chosenColor;
-  else if (card.color) room.activeColor = card.color;
+  // Dobby uses its chosen color only on the target's hand; it does NOT change the active color.
+  if (card.type !== 'dobby') {
+    if (chosenColor) room.activeColor = chosenColor;
+    else if (card.color) room.activeColor = card.color;
+  }
 
-  const colorSuffix = chosenColor ? ` ve rengi ${COLOR_NAMES[chosenColor]} yaptı` : '';
+  const colorSuffix =
+    chosenColor && card.type !== 'dobby' ? ` ve rengi ${COLOR_NAMES[chosenColor]} yaptı` : '';
+
+  if (card.type === 'dobby' && target && chosenColor) {
+    let coloredCardCount = 0;
+    let changedCount = 0;
+    target.hand = target.hand.map((targetCard) => {
+      // Wild-type cards (Joker, +4, Key, Hogwarts, Dobby) are colorless and stay untouched.
+      if (targetCard.color === null) return targetCard;
+      coloredCardCount += 1;
+      if (targetCard.color === chosenColor) return targetCard;
+      changedCount += 1;
+      return { ...targetCard, color: chosenColor };
+    });
+    addLog(
+      room,
+      coloredCardCount > 0
+        ? `${player.name} Dobby kartını oynadı; ${target.name} oyuncusunun elindeki ${coloredCardCount} renkli kart ${COLOR_NAMES[chosenColor]} renge dönüştü! 🧦`
+        : `${player.name} Dobby kartını oynadı; ${target.name} oyuncusunun elinde renkli kart yoktu.`,
+      'magic',
+    );
+    room.lastMove = {
+      id: room.nextMoveId++,
+      type: 'dobby',
+      playerId: player.id,
+      playerName: player.name,
+      card,
+      color: chosenColor,
+      targetId: target.id,
+      targetName: target.name,
+      auto,
+    };
+    events.push(
+      emit(room, {
+        id: makeEventId(),
+        type: 'dobbySnap',
+        actorId: player.id,
+        actorName: player.name,
+        targetId: target.id,
+        targetName: target.name,
+        color: chosenColor,
+        coloredCardCount,
+        changedCount,
+      }),
+    );
+
+    // The active color is intentionally kept: Dobby only recolors the opponent's cards.
+    if (player.hand.length === 0) {
+      events.push(finishRound(room, player));
+      return ok(events);
+    }
+    room.currentIndex = mod(room.currentIndex + room.direction, room.players.length);
+    beginTurn(room, now, events);
+    return ok(events);
+  }
 
   if (card.type === 'hogwarts' && target) {
     const actorOldCount = player.hand.length;
@@ -454,6 +517,20 @@ export function playCard(
     color: chosenColor,
     auto,
   };
+
+  // Regular cards fly to the discard pile in the UI. Key, Hogwarts and Dobby
+  // have their own full-screen magic animations instead.
+  if (card.type !== 'key') {
+    events.push(
+      emit(room, {
+        id: makeEventId(),
+        type: 'cardPlayed',
+        playerId: player.id,
+        playerName: player.name,
+        card: { ...card },
+      }),
+    );
+  }
 
   // Number of seats to advance after the effect resolves.
   // Two seats means the next player is skipped (with two players, the same player goes again).
@@ -562,6 +639,15 @@ export function drawCard(room: RoomState, playerId: string, now: number = Date.n
     playerName: player.name,
     label: card ? '1 kart' : '0 kart',
   };
+  events.push(
+    emit(room, {
+      id: makeEventId(),
+      type: 'cardDrawn',
+      playerId: player.id,
+      playerName: player.name,
+      count: card ? 1 : 0,
+    }),
+  );
   room.currentIndex = mod(room.currentIndex + room.direction, room.players.length);
   beginTurn(room, now, events);
   return ok(events);
@@ -578,6 +664,10 @@ function autoPriority(card: Card, activeColor: CardColor, handSize: number, smal
       return 0;
     case 'number':
       return card.color === activeColor ? 1 : 3;
+    case 'dobby':
+      // A Dobby snap recolors an opponent's cards to an off-colour without adding
+      // cards to anyone's hand, so the automatic move likes it early.
+      return 1.5;
     case 'draw2':
     case 'wild4':
     case 'key':
@@ -619,6 +709,36 @@ function pickAutoTarget(room: RoomState, actor: Player): Player | undefined {
   return [...opponents].sort((a, b) => a.hand.length - b.hand.length)[0];
 }
 
+/** Dobby targets the opponent holding the most colored (recolorable) cards. */
+function pickDobbyTarget(room: RoomState, actor: Player): Player | undefined {
+  const opponents = room.players.filter((p) => p.id !== actor.id);
+  if (opponents.length === 0) return undefined;
+  const colored = (player: Player) => player.hand.filter((c) => c.color !== null).length;
+  return [...opponents].sort((a, b) => colored(b) - colored(a))[0];
+}
+
+/**
+ * Pick a color different from the active color for Dobby, preferring one the
+ * target holds least of, so their recolored cards cannot be played on the
+ * unchanged active color.
+ */
+function pickDobbyColor(hand: Card[], activeColor: CardColor): CardColor {
+  const counts: Record<CardColor, number> = { red: 0, yellow: 0, green: 0, blue: 0 };
+  for (const card of hand) {
+    if (card.color) counts[card.color] += 1;
+  }
+  let choice: CardColor = COLORS.find((color) => color !== activeColor) ?? 'red';
+  let fewest = Number.POSITIVE_INFINITY;
+  for (const color of COLORS) {
+    if (color === activeColor) continue;
+    if (counts[color] < fewest) {
+      choice = color;
+      fewest = counts[color];
+    }
+  }
+  return choice;
+}
+
 /** Called by the host when the 15 second bar runs out. Always produces a legal move. */
 export function applyTimeout(room: RoomState, now: number = Date.now()): ActionResult {
   if (room.phase !== 'playing') return fail('Oyun aktif değil.');
@@ -650,7 +770,18 @@ export function applyTimeout(room: RoomState, now: number = Date.now()): ActionR
   const choice = sorted[0];
   const opts: PlayOptions = { auto: true };
 
-  if (needsColorChoice(choice)) {
+  if (choice.type === 'dobby') {
+    const target = pickDobbyTarget(room, player);
+    if (!target) {
+      const res = drawCard(room, player.id, now);
+      return ok([
+        { id: makeEventId(), type: 'timeout', playerId: player.id, playerName: player.name },
+        ...(res.animations ?? []),
+      ]);
+    }
+    opts.targetId = target.id;
+    opts.color = pickDobbyColor(target.hand, room.activeColor);
+  } else if (needsColorChoice(choice)) {
     opts.color = pickAutoColor(player.hand, room.activeColor);
   }
   if (choice.type === 'hogwarts') {

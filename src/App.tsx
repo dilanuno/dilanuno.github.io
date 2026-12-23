@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { REVEAL_MS, TURN_MS } from './game/constants';
+import { COLOR_NAMES, REVEAL_MS, TURN_MS } from './game/constants';
 import type { AnimationEvent, PlayOptions, PlayerProfile, PublicState } from './game/types';
 import type { RoomSession, SessionCallbacks, SessionStatus } from './net/session';
 import { createHostRoom, joinRoom } from './net/session';
@@ -9,7 +9,7 @@ import { isMuted, sfx, toggleMuted } from './sound';
 import { HomeScreen, saveStoredProfile } from './components/HomeScreen';
 import { LobbyScreen } from './components/LobbyScreen';
 import { GameScreen } from './components/GameScreen';
-import type { QueuedOverlay } from './components/GameScreen';
+import type { QueuedFlight, QueuedOverlay } from './components/GameScreen';
 import { LoadingOverlay, RulesModal, ToastStack } from './components/Common';
 import type { ToastItem } from './components/Common';
 import { ReconnectOverlay } from './components/Overlays';
@@ -18,6 +18,7 @@ import { MagicBackground } from './components/Art';
 export default function App() {
   const [room, setRoom] = useState<PublicState | null>(null);
   const [overlays, setOverlays] = useState<QueuedOverlay[]>([]);
+  const [flights, setFlights] = useState<QueuedFlight[]>([]);
   const [status, setStatus] = useState<SessionStatus>('connected');
   const [statusMessage, setStatusMessage] = useState<string | undefined>(undefined);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -30,6 +31,7 @@ export default function App() {
   const sessionRef = useRef<RoomSession | null>(null);
   const toastSeq = useRef(0);
   const overlaySeq = useRef(0);
+  const flightSeq = useRef(0);
 
   const notify = useCallback((message: string, tone: ToastItem['tone'] = 'info') => {
     toastSeq.current += 1;
@@ -42,7 +44,18 @@ export default function App() {
 
   const handleAnimation = useCallback(
     (event: AnimationEvent) => {
-      if (event.type === 'keyOpened') {
+      const addFlight = (flightEvent: QueuedFlight['event']) => {
+        flightSeq.current += 1;
+        const key = flightSeq.current;
+        setFlights((previous) => [...previous, { key, event: flightEvent }]);
+      };
+
+      if (event.type === 'cardPlayed') {
+        sfx.card(event.card.type);
+        addFlight(event);
+      } else if (event.type === 'cardDrawn') {
+        if (event.count > 0) addFlight(event);
+      } else if (event.type === 'keyOpened') {
         sfx.key();
         overlaySeq.current += 1;
         const key = overlaySeq.current;
@@ -59,6 +72,17 @@ export default function App() {
         const key = overlaySeq.current;
         setOverlays((previous) => [...previous, { key, event }]);
         notify(`🏰 ${event.actorName} ⇄ ${event.targetName}: tüm eller havada uçarak yer değiştirdi!`, 'magic');
+      } else if (event.type === 'dobbySnap') {
+        sfx.dobby();
+        overlaySeq.current += 1;
+        const key = overlaySeq.current;
+        setOverlays((previous) => [...previous, { key, event }]);
+        notify(
+          event.coloredCardCount > 0
+            ? `🧦 ${event.actorName} parmak şıklattı! ${event.targetName} oyuncusunun ${event.coloredCardCount} renkli kartı ${COLOR_NAMES[event.color]} renge dönüştü.`
+            : `🧦 ${event.actorName} parmak şıklattı; ${event.targetName} oyuncusunun elinde renkli kart yoktu.`,
+          'magic',
+        );
       } else if (event.type === 'win') {
         sfx.win();
       } else if (event.type === 'timeout') {
@@ -71,6 +95,7 @@ export default function App() {
         );
       } else if (event.type === 'autoDraw') {
         sfx.draw();
+        if (event.count > 0) addFlight(event);
         notify(
           `${event.playerName} oynayabileceği kart bulamadı; ${
             event.count > 0 ? 'desteden 1 kart çekti' : 'deste bitti'
@@ -100,6 +125,7 @@ export default function App() {
         clearGuestSession();
         setRoom(null);
         setOverlays([]);
+        setFlights([]);
         setStatus('connected');
         setStatusMessage(undefined);
         notify(reason, 'error');
@@ -180,6 +206,7 @@ export default function App() {
   const handleCreate = async (profile: PlayerProfile) => {
     setBusy('create');
     setOverlays([]);
+    setFlights([]);
     try {
       const session = await createHostRoom(profile, callbacks, { turnMs: TURN_MS, revealMs: REVEAL_MS });
       sessionRef.current = session;
@@ -194,6 +221,7 @@ export default function App() {
   const handleJoin = async (code: string, profile: PlayerProfile) => {
     setBusy('join');
     setOverlays([]);
+    setFlights([]);
     try {
       const session = await joinRoom(code, profile, callbacks);
       sessionRef.current = session;
@@ -240,6 +268,7 @@ export default function App() {
     clearGuestSession();
     setRoom(null);
     setOverlays([]);
+    setFlights([]);
     setRulesOpen(false);
     setStatus('connected');
     setStatusMessage(undefined);
@@ -249,6 +278,10 @@ export default function App() {
 
   const handleOverlayDone = useCallback((key: number) => {
     setOverlays((previous) => previous.filter((overlay) => overlay.key !== key));
+  }, []);
+
+  const handleFlightDone = useCallback((key: number) => {
+    setFlights((previous) => previous.filter((flight) => flight.key !== key));
   }, []);
 
   const handleToggleMute = () => {
@@ -297,7 +330,9 @@ export default function App() {
       <GameScreen
         state={room}
         overlays={overlays}
+        flights={flights}
         onOverlayDone={handleOverlayDone}
+        onFlightDone={handleFlightDone}
         muted={muted}
         onToggleMute={handleToggleMute}
         onOpenRules={handleOpenRules}

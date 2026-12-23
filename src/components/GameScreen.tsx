@@ -35,7 +35,7 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { COLORS, COLOR_NAMES, REVEAL_MS, TURN_MS } from '../game/constants';
+import { COLORS, COLOR_HEX, COLOR_NAMES, REVEAL_MS, TURN_MS } from '../game/constants';
 import { cardLabel, needsColorChoice, sortHand } from '../game/deck';
 import { isCardPlayable } from '../game/engine';
 import type {
@@ -52,17 +52,24 @@ import { buildInviteUrl, copyText } from '../utils';
 import { AvatarBubble, ConfirmDialog, Modal } from './Common';
 import { Brand, ChestArt, HeartIcon, MagicBackground } from './Art';
 import { CardBack, UnoCard } from './UnoCard';
-import { HogwartsSwapOverlay, KeyRevealOverlay, WinOverlay } from './Overlays';
+import { DobbySnapOverlay, HogwartsSwapOverlay, KeyRevealOverlay, WinOverlay } from './Overlays';
 
 export interface QueuedOverlay {
   key: number;
-  event: Extract<AnimationEvent, { type: 'keyOpened' | 'hogwartsSwap' }>;
+  event: Extract<AnimationEvent, { type: 'keyOpened' | 'hogwartsSwap' | 'dobbySnap' }>;
+}
+
+export interface QueuedFlight {
+  key: number;
+  event: Extract<AnimationEvent, { type: 'cardPlayed' | 'cardDrawn' | 'autoDraw' }>;
 }
 
 export interface GameScreenProps {
   state: PublicState;
   overlays: QueuedOverlay[];
+  flights: QueuedFlight[];
   onOverlayDone: (key: number) => void;
+  onFlightDone: (key: number) => void;
   muted: boolean;
   onToggleMute: () => void;
   onOpenRules: () => void;
@@ -321,6 +328,8 @@ function PlayerHand({
   activeColor,
   submitting,
   shakeCardId,
+  recolored = false,
+  recolorColor,
   onCardClick,
 }: {
   cards: Card[];
@@ -329,6 +338,8 @@ function PlayerHand({
   activeColor: CardColor;
   submitting: boolean;
   shakeCardId: string | null;
+  recolored?: boolean;
+  recolorColor?: string;
   onCardClick: (card: Card) => void;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -368,7 +379,10 @@ function PlayerHand({
 
   return (
     <div className="hand-scroll" ref={scrollerRef}>
-      <div className="hand-cards" style={{ '--cw': `${layout.cw}px` } as CSSProperties}>
+      <div
+        className={`hand-cards ${recolored ? 'hand-cards--recolored' : ''}`}
+        style={{ '--cw': `${layout.cw}px`, '--recolor-color': recolorColor ?? '#56d69a' } as CSSProperties}
+      >
         {sorted.map((card, index) => {
           const playable = isCardPlayable(card, topCard, activeColor);
           const stateClass = isMyTurn ? (playable ? 'is-playable' : 'is-dim') : 'is-locked';
@@ -394,18 +408,20 @@ function PlayerHand({
 }
 
 // ---------------------------------------------------------------------------
-// Play choice modal (color + Hogwarts target)
+// Play choice modal (color + target for Hogwarts / Dobby)
 // ---------------------------------------------------------------------------
 
 function PlayChoiceModal({
   card,
   opponents,
+  activeColor,
   submitting,
   onSubmit,
   onCancel,
 }: {
   card: Card;
   opponents: PublicPlayer[];
+  activeColor: CardColor;
   submitting: boolean;
   onSubmit: (opts: PlayOptions) => void;
   onCancel: () => void;
@@ -413,27 +429,51 @@ function PlayChoiceModal({
   const [color, setColor] = useState<CardColor | null>(null);
   const [targetId, setTargetId] = useState<string | null>(opponents.length === 1 ? opponents[0].id : null);
   const isHogwarts = card.type === 'hogwarts';
+  const isDobby = card.type === 'dobby';
   const isKey = card.type === 'key';
   const isWild4 = card.type === 'wild4';
+  const needsTarget = isHogwarts || isDobby;
 
   useEffect(() => {
     setColor(null);
     setTargetId(opponents.length === 1 ? opponents[0].id : null);
   }, [card.id, opponents.length]);
 
-  const canSubmit = Boolean(color) && (!isHogwarts || Boolean(targetId));
+  const canSubmit = Boolean(color) && (!needsTarget || Boolean(targetId));
   const target = opponents.find((player) => player.id === targetId);
 
-  const title = isKey ? 'Anahtarı Çevir' : isHogwarts ? 'Hogwarts Büyüsü' : isWild4 ? '+4 Joker' : 'Joker';
-  const kicker = isKey ? 'Sandığın sırrı' : isHogwarts ? 'Elleri değiştiren büyü' : 'Büyülü hamle';
-  const lead = isKey
-    ? 'Anahtar Kartı +4 gibi çalışır, sandığı açar ve 10 saniye boyunca rakip ellerini gösterir.'
-    : isHogwarts
-      ? 'Tüm elinle seçtiğin rakibin tüm eli havada uçarak yer değiştirir.'
-      : isWild4
-        ? 'Yeni rengi seç; sıradaki oyuncu 4 kart çekip atlanır.'
-        : 'Yeni aktif rengi sen belirle.';
-  const confirmLabel = isKey ? 'Sandığı Aç ve Oyna' : isHogwarts ? 'Elleri Değiştir' : 'Rengi Seç ve Oyna';
+  const title = isDobby
+    ? "Dobby'nin Büyüsü"
+    : isKey
+      ? 'Anahtarı Çevir'
+      : isHogwarts
+        ? 'Hogwarts Büyüsü'
+        : isWild4
+          ? '+4 Joker'
+          : 'Joker';
+  const kicker = isDobby
+    ? 'Parmak şıklatan büyü'
+    : isKey
+      ? 'Sandığın sırrı'
+      : isHogwarts
+        ? 'Elleri değiştiren büyü'
+        : 'Büyülü hamle';
+  const lead = isDobby
+    ? 'Bir rakip ve bir renk seç. Rakibin elindeki tüm renkli kartlar seçtiğin renge dönüşür; Dobby parmak şıklatıp ışınlanır.'
+    : isKey
+      ? 'Anahtar Kartı +4 gibi çalışır, sandığı açar ve 10 saniye boyunca rakip ellerini gösterir.'
+      : isHogwarts
+        ? 'Tüm elinle seçtiğin rakibin tüm eli havada uçarak yer değiştirir.'
+        : isWild4
+          ? 'Yeni rengi seç; sıradaki oyuncu 4 kart çekip atlanır.'
+          : 'Yeni aktif rengi sen belirle.';
+  const confirmLabel = isDobby
+    ? 'Parmak Şıklat!'
+    : isKey
+      ? 'Sandığı Aç ve Oyna'
+      : isHogwarts
+        ? 'Elleri Değiştir'
+        : 'Rengi Seç ve Oyna';
 
   return (
     <Modal onClose={() => !submitting && onCancel()} className="play-modal" labelledBy="play-modal-title">
@@ -460,7 +500,7 @@ function PlayChoiceModal({
         </div>
       </div>
 
-      {isHogwarts && (
+      {needsTarget && (
         <div className="field play-modal__field">
           <span className="field__label">
             <Users size={13} /> Hedef rakip
@@ -493,9 +533,9 @@ function PlayChoiceModal({
 
       <div className="field play-modal__field">
         <span className="field__label">
-          <Palette size={13} /> Yeni renk
+          <Palette size={13} /> {isDobby ? 'Kartların yeni rengi' : 'Yeni renk'}
         </span>
-        <div className="color-grid" role="group" aria-label="Yeni renk seç">
+        <div className="color-grid" role="group" aria-label={isDobby ? 'Kartların yeni rengini seç' : 'Yeni renk seç'}>
           {COLORS.map((item) => (
             <button
               key={item}
@@ -514,6 +554,12 @@ function PlayChoiceModal({
             </button>
           ))}
         </div>
+        {isDobby && (
+          <span className="field__hint">
+            Aktif renk <strong>{COLOR_NAMES[activeColor]}</strong> olarak kalır. Dobby yalnızca hedef rakibin renkli
+            kartlarını değiştirir.
+          </span>
+        )}
       </div>
 
       <div className="play-modal__tip">
@@ -535,13 +581,24 @@ function PlayChoiceModal({
             </span>
           </>
         )}
+        {isDobby && (
+          <>
+            <Hand size={16} />
+            <span>
+              <strong>{target ? target.name : 'Seçtiğin rakibin'}</strong> elindeki tüm renkli sayı ve aksiyon kartları{' '}
+              <strong>{color ? COLOR_NAMES[color] : 'seçtiğin'}</strong> renge dönüşür. Joker, +4, Anahtar, Hogwarts ve
+              Dobby gibi renksiz kartlar etkilenmez. Aktif renkten farklı bir renk seçersen rakip bu kartları
+              oynayamaz.
+            </span>
+          </>
+        )}
         {isWild4 && (
           <>
             <Sparkles size={16} />
             <span>Sıradaki oyuncu 4 kart çeker ve atlanır.</span>
           </>
         )}
-        {!isKey && !isHogwarts && !isWild4 && (
+        {!isKey && !isHogwarts && !isDobby && !isWild4 && (
           <>
             <Sparkles size={16} />
             <span>Joker her renk için oynanabilir; seçtiğin renk yeni aktif renk olur.</span>
@@ -559,11 +616,13 @@ function PlayChoiceModal({
           disabled={!canSubmit || submitting}
           onClick={() => {
             if (!color || !canSubmit) return;
-            onSubmit({ color, ...(isHogwarts && targetId ? { targetId } : {}) });
+            onSubmit({ color, ...(needsTarget && targetId ? { targetId } : {}) });
           }}
         >
           {submitting ? (
             <LoaderCircle size={17} className="spin" />
+          ) : isDobby ? (
+            <Hand size={17} />
           ) : isKey ? (
             <KeyRound size={17} />
           ) : isHogwarts ? (
@@ -682,13 +741,200 @@ function ChestWidget({
 }
 
 // ---------------------------------------------------------------------------
+// Table flights: a played card flies to the discard pile and a drawn card
+// flies from the deck to the player, so every move is easy to follow.
+// ---------------------------------------------------------------------------
+
+type FlightEvent = QueuedFlight['event'];
+
+interface TableFlightPlan {
+  kind: 'play' | 'draw';
+  card?: Card;
+  width: number;
+  height: number;
+  duration: number;
+  keys: Keyframe[];
+}
+
+function elementCenter(selector: string, fallback: { x: number; y: number }): { x: number; y: number } {
+  try {
+    const el = document.querySelector<HTMLElement>(selector);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+  } catch {
+    /* ignore */
+  }
+  return fallback;
+}
+
+function flightSeatCenter(playerId: string): { x: number; y: number } {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  try {
+    const seat = document.querySelector<HTMLElement>(`[data-seat-id="${CSS.escape(playerId)}"]`);
+    if (seat) {
+      const isSelf = seat.classList.contains('player-area');
+      const el = (isSelf ? document.querySelector<HTMLElement>('.hand-cards') : null) ?? seat;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        return { x: r.left + r.width / 2, y: r.top + r.height * (isSelf ? 0.46 : 0.5) };
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return { x: vw / 2, y: vh * 0.5 };
+}
+
+function buildTableFlight(event: FlightEvent): TableFlightPlan | null {
+  if (typeof window === 'undefined') return null;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const small = vw < 640;
+  const compactHeight = vh <= 800;
+
+  if (event.type === 'cardPlayed') {
+    const width = small ? 64 : compactHeight ? 76 : 84;
+    const height = width * 1.5;
+    const start = flightSeatCenter(event.playerId);
+    const end = elementCenter('.discard-wrap', { x: vw / 2, y: vh * 0.46 });
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const length = Math.max(1, Math.hypot(dx, dy));
+    const perp = { x: -dy / length, y: dx / length };
+    const arc = (start.x <= end.x ? 1 : -1) * Math.min(96, 42 + length * 0.12);
+    const control = {
+      x: (start.x + end.x) / 2 + perp.x * arc,
+      y: (start.y + end.y) / 2 + perp.y * arc - 26,
+    };
+    const quad = (t: number) => ({
+      x: (1 - t) * (1 - t) * start.x + 2 * (1 - t) * t * control.x + t * t * end.x,
+      y: (1 - t) * (1 - t) * start.y + 2 * (1 - t) * t * control.y + t * t * end.y,
+    });
+    const startRot = start.x < end.x - 30 ? -22 : start.x > end.x + 30 ? 22 : arc > 0 ? -14 : 14;
+    const offset = [0, 0.25, 0.5, 0.78, 1];
+    const scales = [0.6, 0.93, 1.07, 1.03, 0.97];
+    const keys: Keyframe[] = offset.map((t, index) => {
+      const p = quad(t);
+      return {
+        offset: t,
+        opacity: index === 0 || index === 4 ? 0 : 1,
+        transform: `translate3d(${p.x - width / 2}px, ${p.y - height / 2}px, 0) rotate(${startRot * (1 - t)}deg) scale(${scales[index]})`,
+      };
+    });
+    return { kind: 'play', card: event.card, width, height, duration: 560, keys };
+  }
+
+  if (event.type === 'cardDrawn' || event.type === 'autoDraw') {
+    if (event.type === 'autoDraw' && event.count <= 0) return null;
+    const width = small ? 46 : compactHeight ? 54 : 62;
+    const height = width * 1.5;
+    const start = elementCenter('.deck-stack', { x: vw * 0.42, y: vh * 0.45 });
+    const end = flightSeatCenter(event.playerId);
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const length = Math.max(1, Math.hypot(dx, dy));
+    const perp = { x: -dy / length, y: dx / length };
+    const arc = (start.x <= end.x ? 1 : -1) * Math.min(86, 38 + length * 0.1);
+    const control = {
+      x: (start.x + end.x) / 2 + perp.x * arc,
+      y: (start.y + end.y) / 2 + perp.y * arc - 22,
+    };
+    const quad = (t: number) => ({
+      x: (1 - t) * (1 - t) * start.x + 2 * (1 - t) * t * control.x + t * t * end.x,
+      y: (1 - t) * (1 - t) * start.y + 2 * (1 - t) * t * control.y + t * t * end.y,
+    });
+    const startRot = arc > 0 ? 16 : -16;
+    const endRot = arc > 0 ? -8 : 8;
+    const offset = [0, 0.24, 0.5, 0.78, 1];
+    const scales = [0.5, 1.02, 1.08, 1.0, 0.74];
+    const keys: Keyframe[] = offset.map((t, index) => {
+      const p = quad(t);
+      return {
+        offset: t,
+        opacity: index === 0 || index === 4 ? 0 : 1,
+        transform: `translate3d(${p.x - width / 2}px, ${p.y - height / 2}px, 0) rotate(${startRot + (endRot - startRot) * t}deg) scale(${scales[index]})`,
+      };
+    });
+    return { kind: 'draw', width, height, duration: 640, keys };
+  }
+
+  return null;
+}
+
+function TableFlight({ event, onDone }: { event: FlightEvent; onDone: () => void }) {
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  const [plan] = useState<TableFlightPlan | null>(() => buildTableFlight(event));
+  const nodeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!plan) {
+      const timer = window.setTimeout(() => doneRef.current(), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const node = nodeRef.current;
+    let animation: Animation | null = null;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      doneRef.current();
+    };
+    if (node && typeof node.animate === 'function') {
+      try {
+        animation = node.animate(plan.keys as Keyframe[], {
+          duration: plan.duration,
+          easing: 'cubic-bezier(.22,.75,.3,1)',
+          fill: 'both',
+        });
+        animation.onfinish = finish;
+      } catch {
+        /* the fallback timer below still removes the flight */
+      }
+    }
+    const timer = window.setTimeout(finish, plan.duration + 160);
+    return () => {
+      window.clearTimeout(timer);
+      try {
+        animation?.cancel();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [event.id, plan]);
+
+  if (!plan) return null;
+
+  return (
+    <div
+      ref={nodeRef}
+      className={`table-flight table-flight--${plan.kind}`}
+      style={{ width: plan.width, height: plan.height }}
+      aria-hidden="true"
+    >
+      {plan.card ? (
+        <UnoCard card={plan.card} style={{ '--cw': `${plan.width}px` }} />
+      ) : (
+        <CardBack style={{ '--cw': `${plan.width}px` }} />
+      )}
+      <span className="table-flight__spark">{plan.kind === 'play' ? '✦' : '✧'}</span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Game screen
 // ---------------------------------------------------------------------------
 
 export function GameScreen({
   state,
   overlays,
+  flights,
   onOverlayDone,
+  onFlightDone,
   muted,
   onToggleMute,
   onOpenRules,
@@ -718,6 +964,11 @@ export function GameScreen({
   const isHost = state.you === state.hostId;
   const isMyTurn = state.phase === 'playing' && state.currentId === state.you;
   const activeOverlay = overlays[0] ?? null;
+  const dobbyRecoloringMe = Boolean(
+    activeOverlay?.event.type === 'dobbySnap' && activeOverlay.event.targetId === state.you,
+  );
+  const dobbyRecolorColor =
+    activeOverlay?.event.type === 'dobbySnap' ? COLOR_HEX[activeOverlay.event.color] : undefined;
   const winner = state.winnerId ? state.players.find((player) => player.id === state.winnerId) ?? null : null;
   const revealByMe = Boolean(activeReveal && activeReveal.by === state.you);
   const revealByOther = Boolean(activeReveal && activeReveal.by !== state.you);
@@ -744,9 +995,8 @@ export function GameScreen({
     if (move.id <= lastMoveIdRef.current) return;
     lastMoveIdRef.current = move.id;
     if (move.type === 'draw') sfx.draw();
-    else if (move.type === 'play') sfx.card(move.card?.type);
     else if (move.type === 'start') sfx.roundStart();
-    // Auto-draw sounds are played from the animation event handler in App.
+    // Card play and auto-draw sounds are played from the animation events in App.
   }, [state.lastMove]);
 
   // Tell the key player when their 10 second sight ends.
@@ -1133,6 +1383,8 @@ export function GameScreen({
             activeColor={state.activeColor}
             submitting={submitting}
             shakeCardId={shakeCardId}
+            recolored={dobbyRecoloringMe}
+            recolorColor={dobbyRecolorColor}
             onCardClick={handleCardClick}
           />
         </section>
@@ -1157,6 +1409,7 @@ export function GameScreen({
         <PlayChoiceModal
           card={selectedCard}
           opponents={opponents}
+          activeColor={state.activeColor}
           submitting={submitting}
           onSubmit={(opts) => {
             if (selectedCard) void submitPlay(selectedCard.id, opts);
@@ -1186,6 +1439,14 @@ export function GameScreen({
         }}
       />
 
+      {flights.map((flight) => (
+        <TableFlight
+          key={flight.key}
+          event={flight.event}
+          onDone={() => onFlightDone(flight.key)}
+        />
+      ))}
+
       {activeOverlay?.event.type === 'keyOpened' && (
         <KeyRevealOverlay
           key={activeOverlay.key}
@@ -1196,6 +1457,13 @@ export function GameScreen({
       )}
       {activeOverlay?.event.type === 'hogwartsSwap' && (
         <HogwartsSwapOverlay
+          key={activeOverlay.key}
+          event={activeOverlay.event}
+          onDone={() => onOverlayDone(activeOverlay.key)}
+        />
+      )}
+      {activeOverlay?.event.type === 'dobbySnap' && (
+        <DobbySnapOverlay
           key={activeOverlay.key}
           event={activeOverlay.event}
           onDone={() => onOverlayDone(activeOverlay.key)}

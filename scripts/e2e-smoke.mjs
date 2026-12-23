@@ -228,7 +228,96 @@ try {
   check('Host hand UI now shows 4 cards', (await host.locator('.hand-card').count()) === 4);
   await shot(host, '12-after-hogwarts.png');
 
-  console.log('6) Automatic single-card draw and pass');
+  console.log('5b) Dobby card → finger snap, apparition and opponent recolour');
+  await setScenario(host, {
+    color: 'red',
+    top: { id: 'topD', type: 'number', color: 'red', value: '5' },
+    hands: [
+      [
+        { id: 'dobby1', type: 'dobby', color: null },
+        { id: 'd0r', type: 'number', color: 'red', value: '8' },
+      ],
+      [
+        { id: 'd1a', type: 'number', color: 'red', value: '1' },
+        { id: 'd1b', type: 'number', color: 'blue', value: '2' },
+        { id: 'd1c', type: 'number', color: 'yellow', value: '3' },
+        { id: 'd1w', type: 'wild', color: null },
+      ],
+    ],
+    deck: Array.from({ length: 10 }, (_, i) => ({ id: `dd${i}`, type: 'number', color: 'blue', value: String(i % 10) })),
+    logText: 'Dobby kartı test için hazır.',
+  });
+  await host.waitForTimeout(350);
+  await host.locator('.hand-card[aria-label^="Dobby Kartı"]').click();
+  await host.waitForSelector('.play-modal', { timeout: 5000 });
+  const dobbyModalText = await host.locator('.play-modal').innerText();
+  check(
+    'Dobby modal explains that the active color stays the same',
+    dobbyModalText.includes('Aktif renk') && dobbyModalText.includes('Kırmızı') && dobbyModalText.includes('olarak kalır'),
+    dobbyModalText.slice(0, 160),
+  );
+  await host.locator('.play-modal .color-option--green').click();
+  await host.waitForTimeout(180);
+  await shot(host, '12b-dobby-modal.png');
+  await host.getByRole('button', { name: /Parmak Şıklat/ }).click();
+  await host.waitForSelector('.fx-dobby', { timeout: 5000 });
+  await guest.waitForSelector('.fx-dobby', { timeout: 5000 });
+  await host.waitForTimeout(800);
+  check('Dobby snap overlay is visible', await host.locator('.fx-dobby').isVisible());
+  check('Finger snap text appears', (await host.locator('.fx-dobby__snap-word').innerText()) === 'ŞAK!');
+  await shot(host, '12c-dobby-snap.png');
+  await host.waitForTimeout(850);
+  const dobbyDuring = await guest.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('.hand-card .uno-card'));
+    return {
+      colors: cards.map((el) => Array.from(el.classList).find((c) => c.startsWith('card-color-')) || ''),
+      recoloredClass: !!document.querySelector('.hand-cards--recolored'),
+    };
+  });
+  check(
+    'Guest hand is recolored to the chosen color in the UI',
+    dobbyDuring.colors.filter((c) => c === 'card-color-green').length === 3 &&
+      dobbyDuring.colors.filter((c) => c === 'card-color-wild').length === 1,
+    dobbyDuring.colors.join(','),
+  );
+  check('Guest hand plays the recolor animation', dobbyDuring.recoloredClass);
+  await shot(host, '12d-dobby-apparition.png');
+  await shot(guest, '12d2-dobby-guest-view.png');
+  await host.waitForSelector('.fx-dobby', { state: 'detached', timeout: 8000 });
+  await host.waitForTimeout(250);
+  const afterDobby = await host.evaluate(() => {
+    const room = window.__dilanRoom.room;
+    return {
+      p0: room.players[0].hand.map((c) => c.id),
+      p1: room.players[1].hand.map((c) => c.id),
+      p1Colors: room.players[1].hand.map((c) => c.color),
+      activeColor: room.activeColor,
+      top: room.discard[room.discard.length - 1].id,
+      currentIndex: room.currentIndex,
+      logText: room.log.map((l) => l.text).join(' | '),
+    };
+  });
+  check(
+    'Dobby recolors only the colored cards in the opponent hand',
+    JSON.stringify(afterDobby.p1Colors) === JSON.stringify(['green', 'green', 'green', null]) &&
+      JSON.stringify(afterDobby.p1) === JSON.stringify(['d1a', 'd1b', 'd1c', 'd1w']),
+    JSON.stringify(afterDobby),
+  );
+  check('Dobby does not change the active color', afterDobby.activeColor === 'red' && afterDobby.top === 'dobby1');
+  check(
+    'Turn passes to the opponent after Dobby',
+    afterDobby.currentIndex === 1 && JSON.stringify(afterDobby.p0) === JSON.stringify(['d0r']),
+    JSON.stringify(afterDobby),
+  );
+  check(
+    'Dobby effect is announced in the game log',
+    afterDobby.logText.includes('3 renkli kart Yeşil renge dönüştü'),
+    afterDobby.logText,
+  );
+  await shot(host, '12e-dobby-after.png');
+  await shot(guest, '12f-dobby-guest-after.png');
+
+  console.log('6) Automatic single-card draw and pass (with card flight animations)');
   await setScenario(host, {
     color: 'red',
     top: { id: 'top3', type: 'number', color: 'red', value: '6' },
@@ -252,7 +341,26 @@ try {
     logText: 'Tek kart çekme testi.',
   });
   await host.waitForTimeout(350);
+  let sawPlayFlight = false;
+  let sawDrawFlight = false;
+  const playFlightSeen = host
+    .waitForSelector('.table-flight--play', { timeout: 1800 })
+    .then(() => {
+      sawPlayFlight = true;
+    })
+    .catch(() => undefined);
+  const drawFlightSeen = host
+    .waitForSelector('.table-flight--draw', { timeout: 1800 })
+    .then(() => {
+      sawDrawFlight = true;
+    })
+    .catch(() => undefined);
   await host.locator('.hand-card[aria-label^="Kırmızı 9"]').click();
+  await host.waitForTimeout(170);
+  await shot(host, '13a-card-flights.png');
+  await Promise.all([playFlightSeen, drawFlightSeen]);
+  check('Played card flies from the player to the discard pile', sawPlayFlight);
+  check('Drawn card flies from the deck to the player', sawDrawFlight);
   await host.waitForTimeout(700);
   const afterSingleDraw = await host.evaluate(() => {
     const room = window.__dilanRoom.room;

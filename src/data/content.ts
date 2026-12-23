@@ -1,5 +1,5 @@
 export interface RuleSection {
-  icon: 'target' | 'layers' | 'sparkles' | 'clock' | 'ban' | 'key' | 'castle' | 'repeat' | 'users';
+  icon: 'target' | 'layers' | 'sparkles' | 'clock' | 'ban' | 'key' | 'castle' | 'dobby' | 'repeat' | 'users';
   title: string;
   text: string;
 }
@@ -39,6 +39,11 @@ export const RULE_SECTIONS: RuleSection[] = [
     icon: 'castle',
     title: 'Hogwarts Kartı',
     text: 'Bir rakip seç (2 kişilik oyunda otomatik) ve yeni rengi belirle. Senin elindeki tüm kartlarla rakibin elindeki tüm kartlar büyülü bir fırtınayla havada uçarak yer değiştirir. Sıra normal yönde devam eder. Bu kartı son kartın olarak oynarsan el değişimi yine yapılır; elin boşalmadığı için oyun hemen bitmez.',
+  },
+  {
+    icon: 'dobby',
+    title: 'Dobby Kartı',
+    text: 'Her zaman oynanabilir ve aktif rengi değiştirmez. Kartı atan oyuncu bir rakip ve bir renk seçer; seçilen rakibin elindeki tüm renkli sayı ve aksiyon kartları o renge dönüşür. Joker, +4, Anahtar, Hogwarts ve Dobby gibi renksiz kartlar etkilenmez. Dobby parmak şıklatır, ışınlanır ve büyü efektiyle renkleri değiştirir. Seçilen renk aktif renkten farklıysa rakip elindeki bu kartları oynayamaz.',
   },
   {
     icon: 'repeat',

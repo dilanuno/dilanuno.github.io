@@ -889,6 +889,216 @@ export function HogwartsScene({ className = '' }: { className?: string }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Dobby card artwork: an original fan-art house-elf snapping his fingers.
+// ---------------------------------------------------------------------------
+
+export function DobbyArt({ className = '' }: { className?: string }) {
+  const uid = useId().replace(/:/g, '');
+  const g = (name: string) => `${uid}-${name}`;
+  return (
+    <svg className={`dobby-art ${className}`} viewBox="0 0 220 250" aria-hidden="true">
+      <defs>
+        <linearGradient id={g('skin')} x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0" stopColor="#f2e2cf" />
+          <stop offset="0.5" stopColor="#d8bea2" />
+          <stop offset="1" stopColor="#aa856b" />
+        </linearGradient>
+        <linearGradient id={g('ear')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e6cab0" />
+          <stop offset="1" stopColor="#b48b70" />
+        </linearGradient>
+        <linearGradient id={g('innerEar')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#d99e91" />
+          <stop offset="1" stopColor="#a66b66" />
+        </linearGradient>
+        <radialGradient id={g('eyeWhite')} cx="0.5" cy="0.42" r="0.6">
+          <stop offset="0" stopColor="#fcfff2" />
+          <stop offset="1" stopColor="#d5e4c4" />
+        </radialGradient>
+        <radialGradient id={g('iris')} cx="0.42" cy="0.35" r="0.72">
+          <stop offset="0" stopColor="#c7f48c" />
+          <stop offset="0.45" stopColor="#6cc65e" />
+          <stop offset="1" stopColor="#23794c" />
+        </radialGradient>
+        <linearGradient id={g('nose')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e2c9ae" />
+          <stop offset="1" stopColor="#b08a6e" />
+        </linearGradient>
+        <linearGradient id={g('tunic')} x1="0" y1="0" x2="0.4" y2="1">
+          <stop offset="0" stopColor="#f0e5d0" />
+          <stop offset="0.55" stopColor="#cdbc9f" />
+          <stop offset="1" stopColor="#9d8a70" />
+        </linearGradient>
+        <linearGradient id={g('arm')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#dec5a9" />
+          <stop offset="1" stopColor="#b18c70" />
+        </linearGradient>
+        <radialGradient id={g('snapGlow')} cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#fff8d8" stopOpacity="0.95" />
+          <stop offset="0.35" stopColor="#ffe08a" stopOpacity="0.65" />
+          <stop offset="1" stopColor="#ffd77a" stopOpacity="0" />
+        </radialGradient>
+        <filter id={g('glow')} x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="3" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* apparition swirls and sparkles */}
+      <g className="dobby-art__swirl" fill="none" strokeLinecap="round">
+        <path d="M36 122 C10 78 54 26 110 24 C168 22 212 72 190 126" stroke="#ffe29a" strokeWidth="2" strokeDasharray="3 9" opacity="0.55" />
+        <path d="M26 154 C56 200 172 212 196 150" stroke="#9ff0d0" strokeWidth="2" strokeDasharray="5 10" opacity="0.45" />
+        <circle cx="110" cy="126" r="94" stroke="#ffe29a" strokeWidth="1" strokeDasharray="1 12" opacity="0.5" />
+      </g>
+      <g className="dobby-art__stars" filter={`url(#${g('glow')})`}>
+        <path d="M31 34 L34 43 L43 46 L34 49 L31 58 L28 49 L19 46 L28 43Z" fill="#ffe7aa" />
+        <path d="M190 28 L192.5 35.5 L200 38 L192.5 40.5 L190 48 L187.5 40.5 L180 38 L187.5 35.5Z" fill="#ffd0e2" />
+        <path d="M198 104 L200 110 L206 112 L200 114 L198 120 L196 114 L190 112 L196 110Z" fill="#b8f3dc" />
+        <path d="M20 92 L22 98 L28 100 L22 102 L20 108 L18 102 L12 100 L18 98Z" fill="#ffe7aa" />
+        <circle cx="46" cy="26" r="2.2" fill="#ffe7aa" />
+        <circle cx="176" cy="70" r="2" fill="#ffd0e2" />
+        <circle cx="200" cy="180" r="2.3" fill="#ffe7aa" />
+        <circle cx="16" cy="152" r="2" fill="#b8f3dc" />
+      </g>
+
+      {/* little socks (Dobby's favourite gift) */}
+      <g className="dobby-art__socks">
+        <g transform="translate(14 132) rotate(-14)">
+          <path d="M2 0 H15 V16 C15 22 21 23 21 29 C21 34 15 36 8 36 H2Z" fill="#9adcc3" stroke="#2d5d54" strokeWidth="2" />
+          <rect x="1" y="-2" width="15" height="7" rx="2.5" fill="#ff9fc2" stroke="#5f3147" strokeWidth="1.6" />
+          <path d="M5 26 H14" stroke="#fff3d6" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />
+        </g>
+        <g transform="translate(186 190) rotate(16) scale(0.86)">
+          <path d="M2 0 H15 V16 C15 22 21 23 21 29 C21 34 15 36 8 36 H2Z" fill="#ffb3cd" stroke="#6b334a" strokeWidth="2" />
+          <rect x="1" y="-2" width="15" height="7" rx="2.5" fill="#ffe29a" stroke="#6b4a22" strokeWidth="1.6" />
+          <path d="M5 26 H14" stroke="#fff3d6" strokeWidth="2.2" strokeLinecap="round" opacity="0.75" />
+        </g>
+      </g>
+
+      {/* ears */}
+      <path
+        d="M86 98 C66 84 42 62 20 40 C22 68 32 96 50 118 C62 132 78 130 89 120 Z"
+        fill={`url(#${g('ear')})`}
+        stroke="#4a2e22"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+      <path d="M74 94 C58 82 42 64 30 52 C34 76 44 96 58 110 C66 118 76 114 80 108 Z" fill={`url(#${g('innerEar')})`} opacity="0.9" />
+      <path d="M60 86 C52 80 44 70 38 61 M52 104 C58 104 64 100 66 94" fill="none" stroke="#7d4b45" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+      <path
+        d="M134 98 C154 84 178 62 200 40 C198 68 188 96 170 118 C158 132 142 130 131 120 Z"
+        fill={`url(#${g('ear')})`}
+        stroke="#4a2e22"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+      <path d="M146 94 C162 82 178 64 190 52 C186 76 176 96 162 110 C154 118 144 114 140 108 Z" fill={`url(#${g('innerEar')})`} opacity="0.9" />
+      <path d="M160 86 C168 80 176 70 182 61 M168 104 C162 104 156 100 154 94" fill="none" stroke="#7d4b45" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+
+      {/* neck */}
+      <path d="M100 158 L98 180 Q110 188 122 180 L120 158 Z" fill="#c6a589" stroke="#4a2e22" strokeWidth="2.6" strokeLinejoin="round" />
+
+      {/* pillowcase tunic */}
+      <path
+        d="M86 170 C76 178 70 190 68 204 C66 218 70 230 73 240 L82 233 L91 243 L100 234 L110 245 L120 234 L129 243 L138 233 L147 241 C150 230 154 217 151 203 C149 189 143 179 132 170 C120 179 98 179 86 170 Z"
+        fill={`url(#${g('tunic')})`}
+        stroke="#4a3226"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+      <path d="M92 179 C96 190 100 202 102 214 M128 179 C124 190 120 202 118 214" fill="none" stroke="#8f7a60" strokeWidth="2" strokeLinecap="round" opacity="0.45" />
+      <path d="M80 228 L84 236 M98 230 L100 240 M117 230 L119 240 M135 229 L137 237" stroke="#7e6a52" strokeWidth="2" strokeLinecap="round" opacity="0.65" />
+      {/* rope belt */}
+      <path d="M68 211 Q110 222 151 210" fill="none" stroke="#8a6a45" strokeWidth="5.5" strokeLinecap="round" />
+      <path d="M68 211 Q110 222 151 210" fill="none" stroke="#d7b07e" strokeWidth="1.8" strokeDasharray="5 6" strokeLinecap="round" opacity="0.8" />
+      <path d="M112 219 C108 225 108 232 112 236 M114 219 C119 224 120 230 117 235" fill="none" stroke="#8a6a45" strokeWidth="3.5" strokeLinecap="round" />
+
+      {/* left arm resting down */}
+      <path d="M84 186 C74 200 65 218 60 234" fill="none" stroke="#4a2e22" strokeWidth="13.5" strokeLinecap="round" />
+      <path d="M84 186 C74 200 65 218 60 234" fill="none" stroke={`url(#${g('arm')})`} strokeWidth="9.5" strokeLinecap="round" />
+      <g transform="translate(57 236) rotate(18)">
+        <ellipse cx="0" cy="0" rx="8" ry="9.5" fill={`url(#${g('skin')})`} stroke="#4a2e22" strokeWidth="2.4" />
+        <path d="M-5 5 L-7 14 M-1 7 L-1 16 M3 7 L5 15" stroke="#4a2e22" strokeWidth="5" strokeLinecap="round" />
+        <path d="M-5 5 L-7 14 M-1 7 L-1 16 M3 7 L5 15" stroke={`url(#${g('skin')})`} strokeWidth="2.6" strokeLinecap="round" />
+      </g>
+
+      {/* right arm raised with a finger snap */}
+      <path d="M137 186 C150 190 164 186 169 172" fill="none" stroke="#4a2e22" strokeWidth="14" strokeLinecap="round" />
+      <path d="M137 186 C150 190 164 186 169 172" fill="none" stroke={`url(#${g('arm')})`} strokeWidth="10" strokeLinecap="round" />
+      <circle cx="163" cy="126" r="31" fill={`url(#${g('snapGlow')})`} className="dobby-art__snap-glow" />
+      <g className="dobby-art__snap-hand">
+        {/* palm */}
+        <ellipse cx="170" cy="160" rx="11" ry="12" fill={`url(#${g('skin')})`} stroke="#4a2e22" strokeWidth="2.6" />
+        {/* curled fingers */}
+        <path d="M174 158 Q182 158 180 164 M172 164 Q180 165 178 170" fill="none" stroke="#4a2e22" strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M174 158 Q182 158 180 164 M172 164 Q180 165 178 170" fill="none" stroke={`url(#${g('skin')})`} strokeWidth="2.8" strokeLinecap="round" />
+        {/* thumb and middle finger meeting at the snap point */}
+        <path d="M164 153 Q152 148 154 136 Q156 128 162 126" fill="none" stroke="#4a2e22" strokeWidth="9" strokeLinecap="round" />
+        <path d="M164 153 Q152 148 154 136 Q156 128 162 126" fill="none" stroke={`url(#${g('skin')})`} strokeWidth="5.2" strokeLinecap="round" />
+        <path d="M173 152 Q177 140 170 132 Q165 126 161 125" fill="none" stroke="#4a2e22" strokeWidth="9" strokeLinecap="round" />
+        <path d="M173 152 Q177 140 170 132 Q165 126 161 125" fill="none" stroke={`url(#${g('skin')})`} strokeWidth="5.2" strokeLinecap="round" />
+      </g>
+      {/* finger snap burst */}
+      <g className="dobby-art__snap-burst" filter={`url(#${g('glow')})`}>
+        <path d="M160 106 L163.5 118 L176 121.5 L163.5 125 L160 138 L156.5 125 L144 121.5 L156.5 118Z" fill="#fff4c8" />
+        <path d="M182 110 L185 117 M191 124 L184 125 M138 106 L143 113 M130 120 L137 121" stroke="#ffe08a" strokeWidth="3" strokeLinecap="round" />
+        <circle cx="180" cy="132" r="2.4" fill="#ffd0e2" />
+        <circle cx="142" cy="133" r="2" fill="#ffe7aa" />
+      </g>
+
+      {/* head */}
+      <path
+        d="M110 50 C82 50 66 75 68 104 C70 134 86 161 110 170 C134 161 150 134 152 104 C154 75 138 50 110 50 Z"
+        fill={`url(#${g('skin')})`}
+        stroke="#4a2e22"
+        strokeWidth="3.4"
+      />
+      {/* forehead wrinkles */}
+      <path d="M92 73 Q110 66 128 73 M96 81 Q110 76 124 81 M101 88 Q110 85 119 88" fill="none" stroke="#8c6752" strokeWidth="2" strokeLinecap="round" opacity="0.5" />
+      {/* cheeks shading */}
+      <path d="M78 132 Q86 148 96 154 M142 132 Q134 148 124 154" fill="none" stroke="#a47f65" strokeWidth="2.4" strokeLinecap="round" opacity="0.4" />
+
+      {/* big green eyes */}
+      <g>
+        <ellipse cx="92" cy="108" rx="13.5" ry="14" fill={`url(#${g('eyeWhite')})`} stroke="#4a2e22" strokeWidth="3.2" />
+        <circle cx="93" cy="108.5" r="9.4" fill={`url(#${g('iris')})`} />
+        <circle cx="93" cy="108.5" r="4.6" fill="#132416" />
+        <circle cx="89.6" cy="104.4" r="2.8" fill="#ffffff" />
+        <circle cx="96.6" cy="112.2" r="1.3" fill="#ffffff" opacity="0.8" />
+        <path d="M80 97 Q92 91 104 97" fill="none" stroke="#4a2e22" strokeWidth="2.8" strokeLinecap="round" />
+        <ellipse cx="128" cy="108" rx="13.5" ry="14" fill={`url(#${g('eyeWhite')})`} stroke="#4a2e22" strokeWidth="3.2" />
+        <circle cx="127" cy="108.5" r="9.4" fill={`url(#${g('iris')})`} />
+        <circle cx="127" cy="108.5" r="4.6" fill="#132416" />
+        <circle cx="123.6" cy="104.4" r="2.8" fill="#ffffff" />
+        <circle cx="130.6" cy="112.2" r="1.3" fill="#ffffff" opacity="0.8" />
+        <path d="M116 97 Q128 91 140 97" fill="none" stroke="#4a2e22" strokeWidth="2.8" strokeLinecap="round" />
+        {/* raised eyebrows */}
+        <path d="M81 88 Q92 82 103 88 M117 88 Q128 82 139 88" fill="none" stroke="#614636" strokeWidth="2.6" strokeLinecap="round" />
+      </g>
+
+      {/* long pointed nose */}
+      <path
+        d="M106 104 C100 118 98 136 105 151 C108.5 157 111.5 157 115 151 C122 136 120 118 114 104 Z"
+        fill={`url(#${g('nose')})`}
+        stroke="#4a2e22"
+        strokeWidth="2.8"
+        strokeLinejoin="round"
+      />
+      <path d="M108.5 112 C105.5 124 105.5 138 109.5 148" fill="none" stroke="#fff3e4" strokeWidth="2.4" strokeLinecap="round" opacity="0.4" />
+      <path d="M105 150 Q107 153 109 149 M111 149 Q113 153 115 150" fill="none" stroke="#6b4a39" strokeWidth="1.8" strokeLinecap="round" opacity="0.7" />
+
+      {/* shy smile */}
+      <path d="M93 160 Q110 171 127 160" fill="none" stroke="#5a352c" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M90 157 Q92 161 95 163 M130 157 Q128 161 125 163" fill="none" stroke="#7c5545" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+      <path d="M102 170 Q110 174 118 170" fill="none" stroke="#a47f65" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+    </svg>
+  );
+}
+
 export function HeartIcon({ size = 16, className = '' }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">

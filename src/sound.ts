@@ -133,6 +133,25 @@ export const sfx = {
     sparkle(660, 5, 0.085, 0.022);
     tone(165, 0.7, { type: 'sine', gain: 0.045, slideTo: 330, delay: 0.2 });
   },
+  dobby(): void {
+    // two quick finger snaps
+    for (const delay of [0.02, 0.16]) {
+      tone(1480, 0.025, { type: 'triangle', gain: 0.075, delay });
+      tone(940, 0.05, { type: 'sine', gain: 0.045, delay: delay + 0.012 });
+      tone(2100, 0.018, { type: 'square', gain: 0.018, delay: delay + 0.008 });
+    }
+    // apparition whoosh
+    tone(180, 0.55, { type: 'sine', gain: 0.06, slideTo: 840, delay: 0.55 });
+    tone(840, 0.62, { type: 'sine', gain: 0.045, slideTo: 230, delay: 1.14 });
+    tone(110, 0.5, { type: 'triangle', gain: 0.035, slideTo: 300, delay: 0.6 });
+    // colour-changing spell arpeggio
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((note, i) => {
+      tone(note, 0.34, { type: 'triangle', gain: 0.05, delay: 1.5 + i * 0.09 });
+      tone(note * 2, 0.24, { type: 'sine', gain: 0.022, delay: 1.5 + i * 0.09 });
+    });
+    sparkle(1046.5, 6, 0.07, 0.022);
+  },
   win(): void {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((note, i) => {
