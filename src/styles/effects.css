@@ -1094,6 +1094,277 @@
 }
 
 /* ================================================================== */
+/* AVADA KEDAVRA OVERLAY: dark green curse, lightning and dust          */
+/* ================================================================== */
+
+.fx-avada {
+  --avada-duration: 4200ms;
+  animation: fxAvadaLife var(--avada-duration) ease both;
+}
+
+.fx-avada__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 62% 62% at 50% 56%, rgba(40, 170, 100, 0.26), transparent 65%),
+    radial-gradient(ellipse 60% 60% at 50% 18%, rgba(30, 120, 80, 0.28), transparent 70%),
+    linear-gradient(180deg, rgba(2, 8, 7, 0.88), rgba(3, 12, 9, 0.93));
+}
+
+.fx-avada__rays {
+  position: absolute;
+  inset: -20%;
+  background: repeating-conic-gradient(from 0deg at 50% 56%, rgba(125, 255, 178, 0.13) 0deg 3deg, transparent 3deg 15deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 56%, transparent 0 12%, #000 32%, transparent 66%);
+  mask-image: radial-gradient(circle at 50% 56%, transparent 0 12%, #000 32%, transparent 66%);
+  mix-blend-mode: screen;
+  opacity: 0.8;
+  animation: spin 30s linear infinite;
+}
+
+.fx-avada__circle {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  width: min(74vmin, 600px);
+  height: min(74vmin, 600px);
+  opacity: 0.8;
+  transform: translate(-50%, -50%);
+}
+
+.fx-avada__circle span {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.fx-avada__circle span:nth-child(1) {
+  inset: 0;
+  border: 1.5px dashed rgba(160, 255, 205, 0.5);
+  box-shadow: 0 0 32px rgba(90, 255, 160, 0.2), inset 0 0 28px rgba(90, 255, 160, 0.12);
+  animation: spin 16s linear infinite;
+}
+
+.fx-avada__circle span:nth-child(2) {
+  inset: 9%;
+  border: 2px solid rgba(125, 255, 178, 0.34);
+  animation: spin 11s linear infinite reverse;
+}
+
+.fx-avada__circle span:nth-child(3) {
+  inset: 21%;
+  background: repeating-conic-gradient(from 0deg, rgba(160, 255, 205, 0.16) 0deg 5deg, transparent 5deg 15deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 56%, #000 57% 73%, transparent 74%);
+  mask-image: radial-gradient(circle, transparent 0 56%, #000 57% 73%, transparent 74%);
+  animation: spin 24s linear infinite;
+}
+
+.fx-avada__bolts {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.fx-avada__bolt {
+  fill: none;
+  stroke: #9dffbf;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  filter: drop-shadow(0 0 6px #5cff9d) drop-shadow(0 0 18px rgba(80, 255, 150, 0.65));
+  animation: avadaBolt 480ms ease-out both;
+}
+
+.fx-avada__figure {
+  position: absolute;
+  z-index: 6;
+  opacity: 0;
+  filter:
+    drop-shadow(0 0 28px rgba(90, 255, 150, 0.34))
+    drop-shadow(0 18px 30px rgba(0, 0, 0, 0.6));
+  animation: fxAvadaFigure var(--avada-duration) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  will-change: transform, opacity;
+}
+
+.fx-avada__figure .voldemort-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 85%;
+  animation: avadaCast 0.55s ease-in-out infinite alternate;
+}
+
+.fx-avada__tokens {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+}
+
+.fx-avada__token {
+  position: fixed;
+  opacity: 0;
+  transform-origin: 50% 50%;
+  animation: avadaCardDie 800ms cubic-bezier(0.3, 0.1, 0.3, 1) both;
+  will-change: transform, opacity, filter;
+}
+
+.fx-avada__token .uno-card {
+  box-shadow:
+    0 0 0 2px rgba(160, 255, 200, 0.5),
+    0 0 24px rgba(90, 255, 150, 0.35),
+    0 12px 22px rgba(0, 0, 0, 0.5);
+}
+
+.fx-avada__token-glow {
+  position: absolute;
+  inset: -12px;
+  z-index: -1;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at center, rgba(125, 255, 178, 0.75), transparent 70%);
+  filter: blur(9px);
+  opacity: 0.5;
+}
+
+.fx-avada__zaps {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.fx-avada__zap {
+  position: fixed;
+  opacity: 0;
+  color: #f0fff3;
+  font-size: clamp(32px, 4.6vw, 58px);
+  line-height: 1;
+  text-shadow:
+    0 0 18px #7dffb2,
+    0 0 46px #2ee07f,
+    0 0 86px rgba(46, 224, 127, 0.65);
+  transform: translate(-50%, -50%);
+  animation: avadaZap 540ms ease-out both;
+}
+
+.fx-avada__dust {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+}
+
+.fx-avada__dust-dot,
+.fx-avada__dust-star {
+  position: fixed;
+  display: block;
+  opacity: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: avadaDust 800ms cubic-bezier(0.15, 0.65, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.fx-avada__dust-dot {
+  box-shadow: 0 0 10px currentColor;
+}
+
+.fx-avada__dust-star {
+  border-radius: 0;
+  width: auto;
+  height: auto;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow:
+    0 0 12px currentColor,
+    0 0 24px currentColor;
+}
+
+.fx-avada__flash {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  background: radial-gradient(ellipse at 50% 55%, rgba(196, 255, 224, 0.85), rgba(46, 224, 127, 0.28) 35%, transparent 68%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  animation: avadaFlash var(--avada-duration) linear both;
+}
+
+.fx-avada__title {
+  position: absolute;
+  top: clamp(36px, 6.5vh, 82px);
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(94vw, 940px);
+  text-align: center;
+  opacity: 0;
+  transform: translateX(-50%);
+  animation: fxAvadaTitle var(--avada-duration) ease both;
+}
+
+.fx-avada__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 255, 178, 0.46);
+  background: rgba(4, 20, 14, 0.8);
+  color: #b8ffd6;
+  font-family: var(--font-caps);
+  font-weight: 600;
+  font-size: clamp(11px, 1.1vw, 13px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.fx-avada__title h2 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: clamp(38px, 6vw, 76px);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #f2fff3 0%, #a6ffc9 36%, #2ee07f 72%, #d9ffe0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(60, 255, 150, 0.45)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7));
+  animation: avadaTitleGlow 1.1s ease-in-out infinite alternate;
+}
+
+.fx-avada__title p {
+  margin: 0;
+  padding: 5px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(125, 255, 178, 0.18);
+  background: rgba(3, 16, 11, 0.68);
+  font-family: var(--font-serif);
+  font-size: clamp(17px, 1.9vw, 23px);
+  line-height: 1.5;
+  color: #eef7ee;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.fx-avada__title p strong {
+  color: #d9ffe6;
+  font-weight: 700;
+}
+
+/* ================================================================== */
 /* WIN OVERLAY                                                         */
 /* ================================================================== */
 
@@ -1761,6 +2032,240 @@
   }
 }
 
+/* Avada Kedavra keyframes */
+
+@keyframes fxAvadaLife {
+  0% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fxAvadaFigure {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.8);
+  }
+  6% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+  10% {
+    transform: translateY(0) scale(1);
+  }
+  14% {
+    transform: translateY(-3px) scale(1.025) rotate(-1deg);
+  }
+  18% {
+    transform: translateY(0) scale(1);
+  }
+  22% {
+    transform: translateY(-3px) scale(1.02) rotate(1deg);
+  }
+  26% {
+    transform: translateY(0) scale(1);
+  }
+  32% {
+    transform: translateY(-2px) scale(1.02) rotate(-1deg);
+  }
+  36% {
+    transform: translateY(0) scale(1);
+  }
+  44% {
+    transform: translateY(-3px) scale(1.025) rotate(1deg);
+  }
+  48% {
+    transform: translateY(0) scale(1);
+  }
+  58% {
+    transform: translateY(-2px) scale(1.02);
+  }
+  64%,
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes avadaCast {
+  from {
+    transform: rotate(-1.2deg) translateY(0);
+  }
+  to {
+    transform: rotate(1.2deg) translateY(-4px);
+  }
+}
+
+@keyframes fxAvadaTitle {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-12px) scale(0.92);
+  }
+  6% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  91% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-8px) scale(0.98);
+  }
+}
+
+@keyframes avadaTitleGlow {
+  from {
+    filter: drop-shadow(0 0 14px rgba(60, 255, 150, 0.3)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7));
+  }
+  to {
+    filter: drop-shadow(0 0 32px rgba(90, 255, 170, 0.7)) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.7));
+  }
+}
+
+@keyframes avadaCardDie {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--rot, 0deg)) translateY(0) scale(1);
+    filter: brightness(1) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
+  }
+  8% {
+    opacity: 1;
+    transform: rotate(calc(var(--rot, 0deg) + 4deg)) translateY(-4px) scale(1.15);
+    filter: brightness(2.4) saturate(1.6) drop-shadow(0 0 28px #9dffbf);
+  }
+  20% {
+    opacity: 1;
+    transform: rotate(calc(var(--rot, 0deg) - 3deg)) translateY(-6px) scale(1.05);
+    filter: brightness(1.8) drop-shadow(0 0 22px #5cff9d);
+  }
+  45% {
+    opacity: 0.78;
+    transform: rotate(calc(var(--rot, 0deg) + 6deg)) translateY(-18px) scale(0.9) skewX(4deg);
+    filter: blur(1px) brightness(1.5);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--rot, 0deg) + 24deg)) translateY(-58px) scale(0.25) skewX(10deg);
+    filter: blur(8px) brightness(2);
+  }
+}
+
+@keyframes avadaBolt {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 1;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -0.35;
+  }
+}
+
+@keyframes avadaZap {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3) rotate(-24deg);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.6) rotate(8deg);
+  }
+  46% {
+    opacity: 0.9;
+    transform: translate(-50%, -50%) scale(1.1) rotate(22deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.5) rotate(64deg);
+  }
+}
+
+@keyframes avadaDust {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(0, 0) scale(0.3) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx, 0px), var(--dy, 0px)) scale(1.25) rotate(200deg);
+  }
+}
+
+@keyframes avadaFlash {
+  0%,
+  4% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.85;
+  }
+  11% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 0;
+  }
+  23% {
+    opacity: 0.26;
+  }
+  27% {
+    opacity: 0;
+  }
+  38% {
+    opacity: 0;
+  }
+  42% {
+    opacity: 0.28;
+  }
+  46% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 0;
+  }
+  59% {
+    opacity: 0.24;
+  }
+  63% {
+    opacity: 0;
+  }
+  78% {
+    opacity: 0;
+  }
+  82% {
+    opacity: 0.3;
+  }
+  86% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes confettiFall {
   0% {
     opacity: 0;
@@ -2159,6 +2664,20 @@
     margin: -21vmin;
   }
 
+  .fx-avada__title {
+    top: 34px;
+    gap: 6px;
+  }
+
+  .fx-avada__title h2 {
+    font-size: clamp(32px, 9.6vw, 46px);
+  }
+
+  .fx-avada__title p {
+    font-size: 15px;
+    padding: 4px 12px;
+  }
+
   .win-card {
     padding: 24px 16px 20px;
     border-radius: 26px;
@@ -2198,5 +2717,14 @@
 
   .fx-dobby__snap-word {
     font-size: 25px;
+  }
+
+  .fx-avada__title p {
+    font-size: 14px;
+    max-width: 96vw;
+  }
+
+  .fx-avada__title h2 {
+    font-size: 31px;
   }
 }

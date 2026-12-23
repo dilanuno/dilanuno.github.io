@@ -152,6 +152,21 @@ export const sfx = {
     });
     sparkle(1046.5, 6, 0.07, 0.022);
   },
+  avada(): void {
+    // dark low swell, eerie chord and green lightning crackles
+    tone(72, 1.0, { type: 'sine', gain: 0.13, slideTo: 36 });
+    tone(116, 0.95, { type: 'sawtooth', gain: 0.03, slideTo: 54, delay: 0.04 });
+    [349.23, 415.3, 523.25].forEach((note, i) => {
+      tone(note, 1.15, { type: 'sine', gain: 0.026, delay: 0.95 + i * 0.06 });
+      tone(note * 1.5, 0.9, { type: 'sine', gain: 0.014, delay: 1.05 + i * 0.07 });
+    });
+    [1.24, 1.52, 1.84, 2.18, 2.55, 2.9, 3.25].forEach((delay, i) => {
+      tone(1500 - i * 70, 0.065, { type: 'square', gain: 0.022, delay, slideTo: 520 });
+      tone(2200, 0.03, { type: 'triangle', gain: 0.018, delay: delay + 0.02 });
+      tone(260, 0.12, { type: 'triangle', gain: 0.03, delay: delay + 0.03, slideTo: 150 });
+    });
+    tone(56, 0.9, { type: 'sine', gain: 0.11, slideTo: 30, delay: 3.3 });
+  },
   win(): void {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((note, i) => {

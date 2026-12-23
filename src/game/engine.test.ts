@@ -73,7 +73,7 @@ function controlled(
 }
 
 describe('deck', () => {
-  it('builds a 114 card deck with two keys, two Hogwarts cards, two Dobby cards and standard UNO cards', () => {
+  it('builds a 115 card deck with two keys, two Hogwarts cards, two Dobby cards, one Voldemort card and standard UNO cards', () => {
     const { cards, nextSeq } = createDeck(0);
     expect(cards).toHaveLength(DECK_SIZE);
     expect(nextSeq).toBe(DECK_SIZE);
@@ -83,6 +83,7 @@ describe('deck', () => {
     expect(count('key')).toBe(2);
     expect(count('hogwarts')).toBe(2);
     expect(count('dobby')).toBe(2);
+    expect(count('voldemort')).toBe(1);
     expect(count('wild')).toBe(4);
     expect(count('wild4')).toBe(4);
     expect(count('number')).toBe(76);
@@ -91,7 +92,8 @@ describe('deck', () => {
       expect(colored).toHaveLength(25);
       expect(colored.filter((c) => c.type === 'number' && c.value === '0')).toHaveLength(1);
     }
-    expect(cards.filter((c) => isWildCard(c))).toHaveLength(14);
+    expect(cards.filter((c) => isWildCard(c))).toHaveLength(15);
+    expect(cards.filter((c) => c.type === 'voldemort' && c.color === null)).toHaveLength(1);
   });
 });
 
@@ -145,6 +147,22 @@ describe('starting a round', () => {
     room.players.forEach((player) => expect(player.hand.length).toBeGreaterThanOrEqual(7));
     expect(room.log.some((l) => l.text.includes('Yeni el başladı'))).toBe(true);
     expect(room.log.some((l) => l.text.includes('İlk sıra'))).toBe(true);
+  });
+
+  it('never deals the single Voldemort card in starting hands or opening auto-draws; it waits in the deck', () => {
+    for (let trial = 0; trial < 40; trial += 1) {
+      const room = lobby(2 + (trial % 3));
+      expect(startRound(room, room.hostId, NOW).ok).toBe(true);
+      for (const player of room.players) {
+        expect(player.hand.some((c) => c.type === 'voldemort')).toBe(false);
+      }
+      expect(topCard(room)?.type).not.toBe('voldemort');
+      expect(room.deck.filter((c) => c.type === 'voldemort')).toHaveLength(1);
+      // The card is in the deck, never duplicated: full deck still intact.
+      const all = [...room.deck, ...room.discard, ...room.players.flatMap((p) => p.hand)];
+      expect(all.filter((c) => c.type === 'voldemort')).toHaveLength(1);
+      expect(all).toHaveLength(DECK_SIZE);
+    }
   });
 
   it('starts a rematch and keeps scores', () => {
@@ -1071,6 +1089,116 @@ describe('drawing and automatic timeout moves', () => {
   });
 });
 
+describe('Voldemort card (Avada Kedavra)', () => {
+  it('instantly wins the round, destroys every opponent hand and emits the avadaKedavra event', () => {
+    const room = lobby(3);
+    startRound(room, room.hostId, NOW);
+    controlled(room, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      hands: [
+        [card('voldemort', 'voldemort', null), card('p0r', 'number', 'red', '9'), card('p0b', 'number', 'blue', '2')],
+        [card('p1a', 'number', 'red', '1'), card('p1b', 'number', 'blue', '2'), card('p1g', 'number', 'green', '3')],
+        [card('p2a', 'number', 'yellow', '4'), card('p2w', 'wild', null)],
+      ],
+      deck: deckOf(10, 'red'),
+    });
+    const [p0, p1, p2] = room.players;
+    const res = playCard(room, p0.id, 'voldemort', {}, NOW + 200);
+    expect(res.ok).toBe(true);
+
+    expect(room.phase).toBe('finished');
+    expect(room.winnerId).toBe(p0.id);
+    expect(p0.score).toBe(1);
+    expect(room.turnDeadline).toBeNull();
+    expect(topCard(room)?.id).toBe('voldemort');
+    expect(room.activeColor).toBe('red');
+    // The winner keeps the rest of their hand; every opponent hand is dust.
+    expect(p0.hand.map((c) => c.id)).toEqual(['p0r', 'p0b']);
+    expect(p1.hand).toHaveLength(0);
+    expect(p2.hand).toHaveLength(0);
+    expect(room.lastMove).toMatchObject({ type: 'voldemort', playerId: p0.id, playerName: 'Dilan' });
+    const animations = res.animations ?? [];
+    expect(animations.find((a) => a.type === 'avadaKedavra')).toMatchObject({
+      type: 'avadaKedavra',
+      actorId: p0.id,
+      actorName: 'Dilan',
+      destroyedCards: 5,
+      targets: [
+        { id: p1.id, name: 'Ayşe', cardCount: 3 },
+        { id: p2.id, name: 'Mehmet', cardCount: 2 },
+      ],
+    });
+    expect(animations.some((a) => a.type === 'cardPlayed')).toBe(false);
+    expect(animations.some((a) => a.type === 'win')).toBe(true);
+    expect(room.log.some((l) => l.text.includes('Avada Kedavra') && l.text.includes('toz olup uçtu'))).toBe(true);
+    const view = getPublicState(room, p1.id, NOW + 300);
+    expect(view.currentId).toBeNull();
+    expect(view.winnerId).toBe(p0.id);
+    // No further action is possible after Avada Kedavra.
+    expect(playCard(room, p1.id, 'anything', {}, NOW + 400).ok).toBe(false);
+  });
+
+  it('is always playable without a color choice and the automatic timeout uses it first', () => {
+    const room = lobby(2);
+    startRound(room, room.hostId, NOW);
+    controlled(room, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      hands: [
+        [card('voldemort', 'voldemort', null), card('p0r', 'number', 'red', '9'), card('p0b', 'number', 'blue', '2')],
+        [card('p1a', 'number', 'red', '1'), card('p1b', 'number', 'blue', '2')],
+      ],
+      deck: deckOf(10, 'red'),
+    });
+    const [p0, p1] = room.players;
+    expect(isCardPlayable(card('v', 'voldemort', null), card('top', 'number', 'green', '8'), 'green')).toBe(true);
+    const res = applyTimeout(room, NOW + 15_000);
+    expect(res.ok).toBe(true);
+    expect(res.animations?.[0]).toMatchObject({ type: 'timeout', playerId: p0.id });
+    expect(res.animations?.some((a) => a.type === 'avadaKedavra')).toBe(true);
+    expect(room.phase).toBe('finished');
+    expect(room.winnerId).toBe(p0.id);
+    expect(room.lastMove).toMatchObject({ type: 'voldemort', auto: true });
+    expect(p0.hand.map((c) => c.id)).toEqual(['p0r', 'p0b']);
+    expect(p1.hand).toHaveLength(0);
+  });
+
+  it('only enters a hand by being drawn from the deck, then can be played on the next turn', () => {
+    const room = lobby(2);
+    startRound(room, room.hostId, NOW);
+    controlled(room, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      hands: [
+        [card('p0r', 'number', 'red', '9'), card('p0b', 'number', 'blue', '1')],
+        [card('p1r', 'number', 'red', '2'), card('p1g', 'number', 'green', '3')],
+      ],
+      // Voldemort sits on top of the deck and is drawn manually.
+      deck: [card('d-green', 'number', 'green', '4'), card('voldemort', 'voldemort', null)],
+    });
+    const [p0, p1] = room.players;
+
+    // P0 draws Voldemort with the normal one-card draw and the turn passes (no auto-play).
+    const draw = drawCard(room, p0.id, NOW + 100);
+    expect(draw.ok).toBe(true);
+    expect(p0.hand.map((c) => c.id)).toEqual(['p0r', 'p0b', 'voldemort']);
+    expect(room.players[room.currentIndex].id).toBe(p1.id);
+    expect(room.phase).toBe('playing');
+
+    // P1 plays a red card; then P0 gets the turn and may play the drawn Voldemort.
+    expect(playCard(room, p1.id, 'p1r', {}, NOW + 200).ok).toBe(true);
+    expect(room.players[room.currentIndex].id).toBe(p0.id);
+    const win = playCard(room, p0.id, 'voldemort', {}, NOW + 300);
+    expect(win.ok).toBe(true);
+    expect(room.phase).toBe('finished');
+    expect(room.winnerId).toBe(p0.id);
+    expect(p0.hand.map((c) => c.id)).toEqual(['p0r', 'p0b']);
+    expect(p1.hand).toHaveLength(0);
+    expect((win.animations ?? []).find((a) => a.type === 'avadaKedavra')).toMatchObject({ destroyedCards: 1 });
+  });
+});
+
 describe('card flight animation events', () => {
   it('emits cardPlayed for regular cards and cardDrawn for manual draws (with suit targets)', () => {
     const room = lobby(2);
@@ -1138,6 +1266,16 @@ describe('full-game simulations', () => {
   }
 
   function checkCardConservation(room: RoomState): void {
+    // Avada Kedavra intentionally destroys every opponent card, so the normal
+    // conservation check only applies to rounds that ended in another way.
+    if (room.lastMove?.type === 'voldemort') {
+      const remaining = [...room.deck, ...room.discard, ...room.players.flatMap((p) => p.hand)];
+      expect(new Set(remaining.map((c) => c.id)).size).toBe(remaining.length);
+      for (const player of room.players) {
+        if (player.id !== room.winnerId) expect(player.hand).toHaveLength(0);
+      }
+      return;
+    }
     const all = [...room.deck, ...room.discard, ...room.players.flatMap((p) => p.hand)];
     expect(all).toHaveLength(DECK_SIZE);
     expect(new Set(all.map((c) => c.id)).size).toBe(DECK_SIZE);
@@ -1183,7 +1321,14 @@ describe('full-game simulations', () => {
       expect(room.winnerId).toBeTruthy();
       const winner = room.players.find((p) => p.id === room.winnerId);
       expect(winner).toBeDefined();
-      expect(winner?.hand).toHaveLength(0);
+      if (room.lastMove?.type === 'voldemort') {
+        // The Voldemort winner may still hold cards; every opponent hand was destroyed.
+        room.players.forEach((player) => {
+          if (player.id !== winner?.id) expect(player.hand).toHaveLength(0);
+        });
+      } else {
+        expect(winner?.hand).toHaveLength(0);
+      }
       expect(winner?.score).toBe(1);
     }
     expect(longest).toBeLessThan(2500);

@@ -120,6 +120,18 @@ try {
   const backNames = await host.locator('.card-back__name').allInnerTexts();
   check('Every closed card back says DİLAN', backNames.length > 0 && backNames.every((t) => t === 'DİLAN'), `${backNames.length} backs`);
   check('Chest widget is on screen', await host.locator('.chest-widget').isVisible());
+  const startVoldemort = await host.evaluate(() => {
+    const room = window.__dilanRoom.room;
+    return {
+      inHands: room.players.flatMap((p) => p.hand.map((c) => c.type)).includes('voldemort'),
+      inDeck: room.deck.filter((c) => c.type === 'voldemort').length,
+    };
+  });
+  check(
+    'Voldemort card is only in the deck at round start (never in a starting hand)',
+    startVoldemort.inHands === false && startVoldemort.inDeck === 1,
+    JSON.stringify(startVoldemort),
+  );
   await shot(host, '04-game-host-start.png');
   await shot(guest, '05-game-guest-start.png');
 
@@ -553,7 +565,83 @@ try {
   check('Chest closes for the new round', rematch.chest === false);
   await shot(host, '16-round2.png');
 
+  console.log('8b) Voldemort card → Avada Kedavra, dust and instant win');
+  await setScenario(host, {
+    color: 'red',
+    top: { id: 'topV', type: 'number', color: 'red', value: '5' },
+    hands: [
+      [
+        { id: 'voldemort1', type: 'voldemort', color: null },
+        { id: 'v0r', type: 'number', color: 'red', value: '9' },
+        { id: 'v0b', type: 'number', color: 'blue', value: '2' },
+      ],
+      [
+        { id: 'v1a', type: 'number', color: 'red', value: '1' },
+        { id: 'v1b', type: 'number', color: 'blue', value: '2' },
+        { id: 'v1c', type: 'number', color: 'yellow', value: '3' },
+      ],
+    ],
+    deck: Array.from({ length: 10 }, (_, i) => ({ id: `vd${i}`, type: 'number', color: 'blue', value: String(i % 10) })),
+    logText: 'Voldemort kartı test için hazır.',
+  });
+  await host.waitForTimeout(350);
+  await host.locator('.hand-card[aria-label^="Voldemort Kartı"]').click();
+  await host.waitForSelector('.fx-avada', { timeout: 5000 });
+  await guest.waitForSelector('.fx-avada', { timeout: 5000 });
+  check('Voldemort is played immediately without a color or target modal', (await host.locator('.play-modal').count()) === 0);
+  await host.waitForTimeout(650);
+  check('Avada Kedavra overlay title is shown', (await host.locator('.fx-avada__title h2').innerText()) === 'Avada Kedavra!');
+  check(
+    'Opponent cards appear as targets to be destroyed one by one',
+    (await host.locator('.fx-avada__token').count()) === 3 && (await host.locator('.fx-avada__bolt').count()) === 3,
+    `${await host.locator('.fx-avada__token').count()} tokens`,
+  );
+  check('Result overlay waits until the spell animation finishes', (await host.locator('.win-card').count()) === 0);
+  await shot(host, '15a-avada-cast.png');
+  await host.waitForTimeout(1150);
+  check('Dust particles are flying as the cards disintegrate', (await host.locator('.fx-avada__dust span').count()) >= 20);
+  await shot(host, '15b-avada-dust.png');
+  await guest.waitForSelector('.fx-avada', { state: 'detached', timeout: 10000 });
+  await host.waitForSelector('.fx-avada', { state: 'detached', timeout: 10000 });
+  await host.waitForSelector('.win-card', { timeout: 4000 });
+  await guest.waitForSelector('.win-card', { timeout: 4000 });
+  await host.waitForTimeout(600);
+  const avadaState = await host.evaluate(() => {
+    const room = window.__dilanRoom.room;
+    return {
+      phase: room.phase,
+      winnerIndex: room.players.findIndex((p) => p.id === room.winnerId),
+      p0: room.players[0].hand.map((c) => c.id),
+      p1Count: room.players[1].hand.length,
+      p0Score: room.players[0].score,
+      top: room.discard[room.discard.length - 1].id,
+      logText: room.log.map((l) => l.text).join(' | '),
+    };
+  });
+  check(
+    'Voldemort player wins instantly, keeps their other cards and destroys the opponent hand',
+    avadaState.phase === 'finished' &&
+      avadaState.winnerIndex === 0 &&
+      JSON.stringify(avadaState.p0) === JSON.stringify(['v0r', 'v0b']) &&
+      avadaState.p1Count === 0 &&
+      avadaState.top === 'voldemort1',
+    JSON.stringify(avadaState),
+  );
+  check('Winner score increases after Avada Kedavra', avadaState.p0Score === 2);
+  check(
+    'Avada Kedavra is announced in the game log',
+    avadaState.logText.includes('Avada Kedavra') && avadaState.logText.includes('toz olup uçtu'),
+    avadaState.logText,
+  );
+  check('Win overlay announces the winner after the spell', (await host.locator('.win-card').innerText()).includes('Dilan kazandı'));
+  await shot(host, '15c-avada-win.png');
+
   console.log('9) Mobile layout');
+  if (await guest.locator('.win-card').count()) {
+    await guest.getByRole('button', { name: /Masayı Gör/ }).click();
+    await guest.waitForSelector('.win-card', { state: 'detached', timeout: 3000 }).catch(() => undefined);
+    await guest.waitForTimeout(300);
+  }
   await guest.setViewportSize({ width: 390, height: 844 });
   await guest.waitForTimeout(800);
   await shot(guest, '17-game-mobile-guest.png');
@@ -573,9 +661,14 @@ try {
   await mobileContext.close();
 
   console.log('10) Host closes room → guest returns home');
-  await host.getByRole('button', { name: /^Çık$/ }).click();
-  await host.waitForSelector('.modal', { timeout: 3000 });
-  await host.getByRole('button', { name: /Odayı Kapat ve Ayrıl/ }).click();
+  if (await host.locator('.win-card').count()) {
+    // The Avada Kedavra result screen covers the top bar; leave through its own button.
+    await host.getByRole('button', { name: /Odadan Ayrıl/ }).click();
+  } else {
+    await host.getByRole('button', { name: /^Çık$/ }).click();
+    await host.waitForSelector('.modal', { timeout: 3000 });
+    await host.getByRole('button', { name: /Odayı Kapat ve Ayrıl/ }).click();
+  }
   await host.waitForSelector('.home', { timeout: 8000 });
   await guest.waitForSelector('.home', { timeout: 12000 });
   const guestHomeText = await guest.locator('body').innerText();

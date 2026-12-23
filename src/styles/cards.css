@@ -565,6 +565,142 @@
   background: var(--card-blue);
 }
 
+/* Voldemort card — the single ultimate card */
+
+.card-type-voldemort {
+  background: linear-gradient(140deg, #d9f7e2 0%, #4e8f78 18%, #0c1b17 48%, #3c735f 74%, #06110e 100%);
+}
+
+.card-face__inner--voldemort {
+  inset: 5.6cqw;
+  border-radius: 4.8cqw;
+  background: radial-gradient(ellipse at 50% 34%, #1c4a3c 0%, #0c2821 34%, #05130f 68%, #020806 100%);
+  box-shadow:
+    inset 0 0 0 0.55cqw rgba(170, 255, 205, 0.5),
+    inset 0 0 4.5cqw rgba(0, 0, 0, 0.65),
+    0 0 2.4cqw rgba(0, 0, 0, 0.55);
+}
+
+.voldemort-face__rays {
+  position: absolute;
+  inset: -20%;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 42%, rgba(120, 255, 178, 0.09) 0deg 5deg, transparent 5deg 13deg),
+    radial-gradient(ellipse at 70% 30%, rgba(90, 255, 160, 0.2), transparent 55%);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+.voldemort-face__spark {
+  position: absolute;
+  z-index: 1;
+  color: #b8ffd6;
+  line-height: 1;
+  text-shadow: 0 0 2.4cqw rgba(110, 255, 175, 0.9);
+  animation: starPulse 2.6s ease-in-out infinite alternate;
+}
+
+.voldemort-face__spark--1 {
+  top: 9%;
+  left: 12%;
+  font-size: 5.4cqw;
+}
+
+.voldemort-face__spark--2 {
+  top: 36%;
+  left: 9%;
+  font-size: 5.8cqw;
+  color: #ffe6a3;
+  animation-delay: -1.1s;
+}
+
+.voldemort-face__spark--3 {
+  top: 8%;
+  right: 16%;
+  font-size: 8cqw;
+  color: #8dffbb;
+  animation-delay: -0.5s;
+}
+
+.voldemort-face__scene {
+  position: absolute;
+  left: 50%;
+  top: 1%;
+  z-index: 2;
+  width: 90%;
+  height: 82%;
+  filter: drop-shadow(0 2cqw 2.8cqw rgba(0, 0, 0, 0.65));
+  transform: translateX(-50%);
+}
+
+.voldemort-face__scene .voldemort-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.voldemort-face__label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6.4%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1cqw;
+  text-align: center;
+}
+
+.voldemort-face__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 8.8cqw;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #f4fff2 0%, #b8ffd6 40%, #59d68f 78%, #e9fff0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.8cqw 1.2cqw rgba(0, 0, 0, 0.8));
+}
+
+.voldemort-face__sub {
+  padding-left: 0.1em;
+  font-family: var(--font-caps);
+  font-weight: 700;
+  font-size: 3.4cqw;
+  letter-spacing: 0.1em;
+  color: #a6ffc9;
+  text-shadow: 0 0.5cqw 0.9cqw rgba(0, 0, 0, 0.85);
+}
+
+.card-type-voldemort .card-corner {
+  color: #b8ffd6;
+  -webkit-text-stroke: 0.36cqw rgba(3, 14, 10, 0.9);
+  filter: drop-shadow(0 0 1.4cqw rgba(90, 255, 160, 0.45));
+  animation: starPulse 2.2s ease-in-out infinite alternate;
+}
+
+.voldemort-art__curse {
+  animation: voldemortCurse 2.4s ease-in-out infinite alternate;
+}
+
+.voldemort-art__tip {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dobbySnapPulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes voldemortCurse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Dobby card */
 
 .card-type-dobby {

@@ -11,6 +11,7 @@ import {
   Landmark,
   Layers,
   Repeat2,
+  Skull,
   Sparkles,
   Target,
   Users,
@@ -79,6 +80,7 @@ const RULE_ICONS: Record<RuleSection['icon'], ReactNode> = {
   key: <KeyRound size={18} />,
   castle: <Landmark size={18} />,
   dobby: <Hand size={18} />,
+  voldemort: <Skull size={18} />,
   repeat: <Repeat2 size={18} />,
   users: <Users size={18} />,
 };
@@ -86,6 +88,7 @@ const RULE_ICONS: Record<RuleSection['icon'], ReactNode> = {
 const SAMPLE_KEY: Card = { id: 'rule-key', type: 'key', color: null };
 const SAMPLE_HOGWARTS: Card = { id: 'rule-hogwarts', type: 'hogwarts', color: null };
 const SAMPLE_DOBBY: Card = { id: 'rule-dobby', type: 'dobby', color: null };
+const SAMPLE_VOLDEMORT: Card = { id: 'rule-voldemort', type: 'voldemort', color: null };
 
 export function RulesModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
@@ -122,6 +125,13 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
           <div>
             <strong>Dobby Kartı</strong>
             <span>Parmak şıklatır, kendi renkli kartlarını seçtiğin renge çevirir.</span>
+          </div>
+        </div>
+        <div className="rules-sample">
+          <UnoCard card={SAMPLE_VOLDEMORT} className="rules-sample__card" />
+          <div>
+            <strong>Voldemort Kartı</strong>
+            <span>Destede tek! Avada Kedavra ile rakiplerin kartlarını toz eder ve oyunu anında kazandırır.</span>
           </div>
         </div>
       </div>

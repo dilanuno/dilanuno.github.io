@@ -1099,6 +1099,147 @@ export function DobbyArt({ className = '' }: { className?: string }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Voldemort card artwork: an original fan-art dark wizard casting a green curse.
+// ---------------------------------------------------------------------------
+
+export function VoldemortArt({ className = '' }: { className?: string }) {
+  const uid = useId().replace(/:/g, '');
+  const g = (name: string) => `${uid}-${name}`;
+  return (
+    <svg className={`voldemort-art ${className}`} viewBox="0 0 220 250" aria-hidden="true">
+      <defs>
+        <linearGradient id={g('skin')} x1="0.2" y1="0" x2="0.8" y2="1">
+          <stop offset="0" stopColor="#e2ebe0" />
+          <stop offset="0.45" stopColor="#b6c8bd" />
+          <stop offset="1" stopColor="#6d877e" />
+        </linearGradient>
+        <linearGradient id={g('robe')} x1="0" y1="0" x2="0.5" y2="1">
+          <stop offset="0" stopColor="#232c33" />
+          <stop offset="0.5" stopColor="#0d1317" />
+          <stop offset="1" stopColor="#040708" />
+        </linearGradient>
+        <linearGradient id={g('collar')} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1b2429" />
+          <stop offset="1" stopColor="#070b0d" />
+        </linearGradient>
+        <linearGradient id={g('wand')} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#c9d7cb" />
+          <stop offset="0.5" stopColor="#75877d" />
+          <stop offset="1" stopColor="#2b3632" />
+        </linearGradient>
+        <radialGradient id={g('curse')} cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#f4ffe8" />
+          <stop offset="0.25" stopColor="#9dffbf" stopOpacity="0.95" />
+          <stop offset="0.58" stopColor="#2ee07f" stopOpacity="0.42" />
+          <stop offset="1" stopColor="#0a5c3a" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={g('eye')} cx="0.5" cy="0.5" r="0.5">
+          <stop offset="0" stopColor="#ffd0c4" />
+          <stop offset="0.4" stopColor="#ff4c43" />
+          <stop offset="1" stopColor="#8a0f16" />
+        </radialGradient>
+        <filter id={g('glow')} x="-90%" y="-90%" width="280%" height="280%">
+          <feGaussianBlur stdDeviation="3" result="b" />
+          <feMerge>
+            <feMergeNode in="b" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* green curse arcs behind the figure */}
+      <g className="voldemort-art__curse" fill="none" stroke="#7dffb2" strokeLinecap="round" strokeLinejoin="round" filter={`url(#${g('glow')})`}>
+        <path d="M194 84 L176 66 L184 94 L160 76 L170 104" strokeWidth="2.6" opacity="0.9" />
+        <path d="M198 88 L164 44 L170 70 L144 38 L154 70 L128 50" strokeWidth="2" opacity="0.7" />
+        <path d="M202 96 L208 54 L196 68 L188 30 L184 62 L166 26" strokeWidth="1.8" opacity="0.55" />
+        <path d="M38 72 L54 58 L48 82 L68 66 L60 90" strokeWidth="1.8" opacity="0.4" />
+      </g>
+
+      {/* high collar behind the head */}
+      <path d="M84 164 C66 152 54 128 58 100 C68 116 78 134 94 150 Z" fill={`url(#${g('collar')})`} stroke="#020405" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M136 164 C154 152 166 128 162 100 C152 116 142 134 126 150 Z" fill={`url(#${g('collar')})`} stroke="#020405" strokeWidth="3" strokeLinejoin="round" />
+
+      {/* robe body */}
+      <path
+        d="M86 168 C70 180 60 200 54 226 C50 238 46 246 44 250 L176 250 C172 242 166 228 162 214 C154 192 144 178 134 168 C120 180 100 180 86 168 Z"
+        fill={`url(#${g('robe')})`}
+        stroke="#020405"
+        strokeWidth="3.2"
+        strokeLinejoin="round"
+      />
+      <path d="M104 182 C100 204 92 230 86 250 M118 182 C122 204 128 230 132 250 M70 204 C68 222 64 238 62 250 M152 202 C156 220 160 238 162 250" fill="none" stroke="#36434a" strokeWidth="2" strokeLinecap="round" opacity="0.45" />
+      <path d="M92 172 C102 188 118 188 128 172" fill="none" stroke="#020405" strokeWidth="3" strokeLinecap="round" />
+
+      {/* neck */}
+      <path d="M98 152 L94 174 Q110 186 126 174 L122 152 Z" fill="#8ea397" stroke="#1a2420" strokeWidth="2.6" />
+
+      {/* head */}
+      <path
+        d="M110 48 C86 48 72 68 74 96 C75 114 80 132 88 146 C94 157 102 165 110 168 C118 165 126 157 132 146 C140 132 145 114 146 96 C148 68 134 48 110 48 Z"
+        fill={`url(#${g('skin')})`}
+        stroke="#1a2420"
+        strokeWidth="3.2"
+      />
+      {/* bald dome highlight and shading */}
+      <path d="M94 64 C102 56 119 55 128 63" fill="none" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.28" />
+      <path d="M80 112 C82 130 90 146 100 156 M140 112 C138 130 130 146 120 156" fill="none" stroke="#4d665d" strokeWidth="2.6" strokeLinecap="round" opacity="0.6" />
+      <path d="M84 88 C92 82 100 82 106 86 M134 88 C126 82 118 82 112 86" fill="none" stroke="#4d665d" strokeWidth="2" strokeLinecap="round" opacity="0.55" />
+      {/* faint veins */}
+      <path d="M88 78 C92 84 90 90 96 94 M132 76 C128 84 132 88 126 94" fill="none" stroke="#5c7a6c" strokeWidth="1.4" strokeLinecap="round" opacity="0.5" />
+
+      {/* eye sockets */}
+      <path d="M82 96 C88 90 100 91 106 99 C101 108 88 109 82 103 Z" fill="#465a52" opacity="0.5" />
+      <path d="M138 96 C132 90 120 91 114 99 C119 108 132 109 138 103 Z" fill="#465a52" opacity="0.5" />
+      {/* glowing red eyes with slit pupils */}
+      <g filter={`url(#${g('glow')})`}>
+        <ellipse cx="94" cy="100" rx="8" ry="4.2" transform="rotate(12 94 100)" fill={`url(#${g('eye')})`} />
+        <ellipse cx="126" cy="100" rx="8" ry="4.2" transform="rotate(-12 126 100)" fill={`url(#${g('eye')})`} />
+      </g>
+      <ellipse cx="94" cy="100" rx="2" ry="4" transform="rotate(12 94 100)" fill="#160203" />
+      <ellipse cx="126" cy="100" rx="2" ry="4" transform="rotate(-12 126 100)" fill="#160203" />
+      <circle cx="91.5" cy="98.5" r="1.2" fill="#fff2ed" />
+      <circle cx="123.5" cy="98.5" r="1.2" fill="#fff2ed" />
+      {/* angry brow ridges */}
+      <path d="M80 91 C88 86 100 88 107 95 M140 91 C132 86 120 88 113 95" fill="none" stroke="#2c3d37" strokeWidth="3.2" strokeLinecap="round" />
+
+      {/* snake-like nostrils (no nose bridge) */}
+      <path d="M105 120 C103 123 103 126 105 128 M115 120 C117 123 117 126 115 128" fill="none" stroke="#2d413a" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M102 130 Q110 133 118 130" fill="none" stroke="#4d665d" strokeWidth="1.8" strokeLinecap="round" opacity="0.7" />
+
+      {/* thin cruel mouth */}
+      <path d="M95 140 Q110 146 125 140" fill="none" stroke="#26332f" strokeWidth="3" strokeLinecap="round" />
+      <path d="M99 145 Q110 150 121 145" fill="none" stroke="#6f877c" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
+      <path d="M105 156 Q110 159 115 156" fill="none" stroke="#3a4f47" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+
+      {/* wand arm (viewer right) */}
+      <path d="M144 186 C164 186 180 180 184 164" fill="none" stroke="#020405" strokeWidth="20" strokeLinecap="round" />
+      <path d="M144 186 C164 186 180 180 184 164" fill="none" stroke="#141c20" strokeWidth="15" strokeLinecap="round" />
+      <path d="M140 180 C160 184 172 178 178 168" fill="none" stroke="#3b474d" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+      {/* pale hand gripping the wand */}
+      <ellipse cx="184" cy="158" rx="10" ry="11" fill={`url(#${g('skin')})`} stroke="#1a2420" strokeWidth="2.4" />
+      <path d="M176 154 Q184 148 192 154 M177 161 Q185 156 192 161" fill="none" stroke="#2f403a" strokeWidth="2.2" strokeLinecap="round" />
+      {/* wand */}
+      <path d="M186 160 L197 91" stroke="#1a2420" strokeWidth="7.5" strokeLinecap="round" />
+      <path d="M186 160 L197 91" stroke={`url(#${g('wand')})`} strokeWidth="4.4" strokeLinecap="round" />
+      {/* curse glow at wand tip */}
+      <circle cx="198" cy="88" r="34" fill={`url(#${g('curse')})`} className="voldemort-art__tip" />
+      <g filter={`url(#${g('glow')})`}>
+        <path d="M198 76 L202 84 L211 88 L202 92 L198 101 L194 92 L185 88 L194 84 Z" fill="#e9ffe8" />
+        <circle cx="184" cy="72" r="2.4" fill="#8dffbb" />
+        <circle cx="210" cy="64" r="2" fill="#d9ffe0" />
+      </g>
+      {/* green embers around the figure */}
+      <g filter={`url(#${g('glow')})`}>
+        <circle cx="58" cy="176" r="2.2" fill="#7dffb2" />
+        <circle cx="160" cy="112" r="1.8" fill="#b5ffd0" />
+        <circle cx="48" cy="228" r="2" fill="#7dffb2" />
+        <circle cx="36" cy="142" r="1.6" fill="#d9ffe0" />
+      </g>
+    </svg>
+  );
+}
+
 export function HeartIcon({ size = 16, className = '' }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">

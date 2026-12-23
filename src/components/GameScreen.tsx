@@ -52,11 +52,11 @@ import { buildInviteUrl, copyText } from '../utils';
 import { AvatarBubble, ConfirmDialog, Modal } from './Common';
 import { Brand, ChestArt, HeartIcon, MagicBackground } from './Art';
 import { CardBack, UnoCard } from './UnoCard';
-import { DobbySnapOverlay, HogwartsSwapOverlay, KeyRevealOverlay, WinOverlay } from './Overlays';
+import { AvadaKedavraOverlay, DobbySnapOverlay, HogwartsSwapOverlay, KeyRevealOverlay, WinOverlay } from './Overlays';
 
 export interface QueuedOverlay {
   key: number;
-  event: Extract<AnimationEvent, { type: 'keyOpened' | 'hogwartsSwap' | 'dobbySnap' }>;
+  event: Extract<AnimationEvent, { type: 'keyOpened' | 'hogwartsSwap' | 'dobbySnap' | 'avadaKedavra' }>;
 }
 
 export interface QueuedFlight {
@@ -971,8 +971,13 @@ export function GameScreen({
   const winner = state.winnerId ? state.players.find((player) => player.id === state.winnerId) ?? null : null;
   const revealByMe = Boolean(activeReveal && activeReveal.by === state.you);
   const revealByOther = Boolean(activeReveal && activeReveal.by !== state.you);
-  const winnerOverlayVisible = state.phase === 'finished' && Boolean(winner) && dismissedRound !== state.round;
-  const resultBarVisible = state.phase === 'finished' && Boolean(winner) && dismissedRound === state.round;
+  // While a full-screen spell animation is running (Avada Kedavra, Key, Hogwarts,
+  // Dobby), keep the result overlay hidden so the spell can finish first.
+  const spellOverlayActive = overlays.length > 0;
+  const winnerOverlayVisible =
+    state.phase === 'finished' && Boolean(winner) && dismissedRound !== state.round && !spellOverlayActive;
+  const resultBarVisible =
+    state.phase === 'finished' && Boolean(winner) && dismissedRound === state.round && !spellOverlayActive;
   const holdingKey = Boolean(me?.hand?.some((card) => card.type === 'key'));
   const hasPlayable = Boolean(me?.hand?.some((card) => isCardPlayable(card, state.topCard, state.activeColor)));
   const inviteUrl = buildInviteUrl(state.code);
@@ -1463,6 +1468,13 @@ export function GameScreen({
       )}
       {activeOverlay?.event.type === 'dobbySnap' && (
         <DobbySnapOverlay
+          key={activeOverlay.key}
+          event={activeOverlay.event}
+          onDone={() => onOverlayDone(activeOverlay.key)}
+        />
+      )}
+      {activeOverlay?.event.type === 'avadaKedavra' && (
+        <AvadaKedavraOverlay
           key={activeOverlay.key}
           event={activeOverlay.event}
           onDone={() => onOverlayDone(activeOverlay.key)}

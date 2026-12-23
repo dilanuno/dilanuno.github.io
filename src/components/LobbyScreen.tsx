@@ -13,6 +13,7 @@ import {
   LogOut,
   Play,
   Share2,
+  Skull,
   Sparkles,
   Users,
   Volume2,
@@ -251,6 +252,9 @@ export function LobbyScreen({
                 </li>
                 <li>
                   <Sparkles size={14} /> <strong>Dobby Kartı:</strong> parmak şıklatır, kendi renkli kartlarını seçtiğin renge çevirir.
+                </li>
+                <li>
+                  <Skull size={14} /> <strong>Voldemort Kartı:</strong> destede yalnızca 1 tane; çekip oynayan Avada Kedavra ile anında kazanır.
                 </li>
                 <li>
                   <Heart size={14} /> <strong>♥DİLAN♥</strong> kapalı kartlar ve 15 saniyelik hamle barı.

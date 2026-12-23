@@ -302,6 +302,12 @@ export function startRound(room: RoomState, actorId: string, now: number = Date.
   room.nextCardSeq = built.nextSeq;
   const deck = shuffle(built.cards);
 
+  // The single Voldemort card is held aside while the starting hands are dealt
+  // and the opening turn is prepared, so it can never be in a starting hand or
+  // be drawn by the opening auto-draws. It is then shuffled into the deck.
+  const voldemortIndex = deck.findIndex((card) => card.type === 'voldemort');
+  const voldemortCard = voldemortIndex >= 0 ? deck.splice(voldemortIndex, 1)[0] : null;
+
   // Start on a plain number card so the first turn has no surprise action effects.
   let firstIndex = deck.findIndex((card) => card.type === 'number');
   if (firstIndex < 0) firstIndex = deck.length - 1;
@@ -328,6 +334,11 @@ export function startRound(room: RoomState, actorId: string, now: number = Date.
   };
 
   beginTurn(room, now, events);
+  if (voldemortCard) {
+    // Insert at a random position in the remaining deck (0 = bottom, deck.length = top).
+    const insertAt = Math.floor(Math.random() * (room.deck.length + 1));
+    room.deck.splice(insertAt, 0, voldemortCard);
+  }
   const firstToMove = currentPlayer(room) ?? starter;
   addLog(room, `İlk sıra ${firstToMove.name} oyuncusunda.`, 'system');
   return ok(events);
@@ -401,6 +412,47 @@ export function playCard(
 
   const colorSuffix =
     chosenColor && card.type !== 'dobby' ? ` ve rengi ${COLOR_NAMES[chosenColor]} yaptı` : '';
+
+  // Voldemort: Avada Kedavra. All opponents' cards turn to dust and the actor
+  // wins the round instantly, even with cards left in hand. No color choice needed.
+  if (card.type === 'voldemort') {
+    const targets = room.players
+      .filter((p) => p.id !== player.id)
+      .map((p) => ({ id: p.id, name: p.name, cardCount: p.hand.length }));
+    const destroyedCards = targets.reduce((sum, target) => sum + target.cardCount, 0);
+    for (const opponent of room.players) {
+      if (opponent.id !== player.id) opponent.hand = [];
+    }
+    addLog(
+      room,
+      `☠️ ${player.name} Voldemort kartını oynadı ve Avada Kedavra büyüsünü yaptı! Rakiplerin ${destroyedCards} kartı toz olup uçtu; ${player.name} oyunu anında kazandı!`,
+      'win',
+    );
+    room.lastMove = {
+      id: room.nextMoveId++,
+      type: 'voldemort',
+      playerId: player.id,
+      playerName: player.name,
+      card,
+      auto,
+    };
+    events.push(
+      emit(room, {
+        id: makeEventId(),
+        type: 'avadaKedavra',
+        actorId: player.id,
+        actorName: player.name,
+        targets,
+        destroyedCards,
+      }),
+    );
+    room.phase = 'finished';
+    room.winnerId = player.id;
+    player.score += 1;
+    room.turnDeadline = null;
+    events.push({ id: makeEventId(), type: 'win', winnerId: player.id, winnerName: player.name });
+    return ok(events);
+  }
 
   if (card.type === 'dobby' && chosenColor) {
     let coloredCardCount = 0;
@@ -649,6 +701,9 @@ function autoPriority(card: Card, activeColor: CardColor, handSize: number, smal
   // Wild cards are used early enough to rotate the active color instead of
   // letting every player hoard off-colour cards forever.
   switch (card.type) {
+    case 'voldemort':
+      // The ultimate card: always play it immediately and win the round.
+      return -1;
     case 'skip':
     case 'reverse':
       return 0;

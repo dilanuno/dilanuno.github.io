@@ -1,5 +1,5 @@
 export interface RuleSection {
-  icon: 'target' | 'layers' | 'sparkles' | 'clock' | 'ban' | 'key' | 'castle' | 'dobby' | 'repeat' | 'users';
+  icon: 'target' | 'layers' | 'sparkles' | 'clock' | 'ban' | 'key' | 'castle' | 'dobby' | 'voldemort' | 'repeat' | 'users';
   title: string;
   text: string;
 }
@@ -44,6 +44,11 @@ export const RULE_SECTIONS: RuleSection[] = [
     icon: 'dobby',
     title: 'Dobby Kartı',
     text: 'Her zaman oynanabilir ve aktif rengi değiştirmez. Kartı atan oyuncu bir renk seçer; kendi elindeki tüm renkli sayı ve aksiyon kartları o renge dönüşür. Joker, +4, Anahtar, Hogwarts ve Dobby gibi renksiz kartlar etkilenmez. Dobby parmak şıklatır, ışınlanır ve büyü efektiyle elindeki kartların rengini değiştirir. Aktif renkle aynı rengi seçmek kalan renkli kartları aktif renge uygun hale getirir.',
+  },
+  {
+    icon: 'voldemort',
+    title: 'Voldemort Kartı — Avada Kedavra',
+    text: 'Destede yalnızca 1 adet bulunur ve el başlangıcında kimseye dağıtılmaz; sadece desteden kart çekilerek ele gelir. Her zaman oynanabilir ve renk seçimi gerektirmez. Oynandığı anda Avada Kedavra büyüsü yapılır: tüm rakiplerin ellerindeki kartlar tek tek toz olup uçar ve kartı atan oyuncu, elinde başka kartlar kalsa bile oyunu anında kazanır.',
   },
   {
     icon: 'repeat',

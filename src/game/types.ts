@@ -9,12 +9,13 @@ export type CardType =
   | 'wild4'
   | 'key'
   | 'hogwarts'
-  | 'dobby';
+  | 'dobby'
+  | 'voldemort';
 
 export interface Card {
   id: string;
   type: CardType;
-  /** null for wild cards, key, Hogwarts and Dobby cards */
+  /** null for wild cards, key, Hogwarts, Dobby and Voldemort cards */
   color: CardColor | null;
   /** only used by number cards: '0' ... '9' */
   value?: string;
@@ -65,7 +66,8 @@ export type MoveType =
   | 'leave'
   | 'key'
   | 'hogwarts'
-  | 'dobby';
+  | 'dobby'
+  | 'voldemort';
 
 export interface LastMove {
   id: number;
@@ -195,6 +197,14 @@ export type AnimationEvent =
       coloredCardCount: number;
       /** How many of those cards actually changed color. */
       changedCount: number;
+    }
+  | {
+      id: string;
+      type: 'avadaKedavra';
+      actorId: string;
+      actorName: string;
+      targets: Array<{ id: string; name: string; cardCount: number }>;
+      destroyedCards: number;
     }
   | {
       id: string;

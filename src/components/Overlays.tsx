@@ -6,12 +6,13 @@ import { COLOR_HEX, COLOR_NAMES } from '../game/constants';
 import type { AnimationEvent, PublicState } from '../game/types';
 import { sfx } from '../sound';
 import { AvatarBubble } from './Common';
-import { ChestArt, DobbyArt, WandArt } from './Art';
+import { ChestArt, DobbyArt, VoldemortArt, WandArt } from './Art';
 import { CardBack } from './UnoCard';
 
 type KeyEvent = Extract<AnimationEvent, { type: 'keyOpened' }>;
 type SwapEvent = Extract<AnimationEvent, { type: 'hogwartsSwap' }>;
 type DobbyEvent = Extract<AnimationEvent, { type: 'dobbySnap' }>;
+type AvadaEvent = Extract<AnimationEvent, { type: 'avadaKedavra' }>;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -540,6 +541,275 @@ export function DobbySnapOverlay({ event, onDone }: { event: DobbyEvent; onDone:
 }
 
 // ---------------------------------------------------------------------------
+// Voldemort card: Avada Kedavra. Opponents' cards are struck one by one and
+// crumble into glowing dust around the caster.
+// ---------------------------------------------------------------------------
+
+interface AvadaToken {
+  id: number;
+  x: number;
+  y: number;
+  cx: number;
+  cy: number;
+  width: number;
+  height: number;
+  hitDelay: number;
+  rot: number;
+  side: 'left' | 'right';
+}
+
+interface AvadaDust {
+  id: number;
+  x: number;
+  y: number;
+  dx: number;
+  dy: number;
+  delay: number;
+  duration: number;
+  size: number;
+  color: string;
+  star: boolean;
+}
+
+interface AvadaBolt {
+  id: number;
+  d: string;
+  delay: number;
+}
+
+interface AvadaPlan {
+  vw: number;
+  vh: number;
+  duration: number;
+  tokens: AvadaToken[];
+  dust: AvadaDust[];
+  bolts: AvadaBolt[];
+  figure: { left: number; top: number; width: number; height: number };
+}
+
+function buildAvadaPlan(event: AvadaEvent): AvadaPlan {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+  const small = vw < 640;
+  const rand = mulberry32(666 + event.destroyedCards * 31 + event.actorName.length * 7);
+  const count = Math.min(10, Math.max(0, event.destroyedCards));
+  const cardW = small ? 34 : vh <= 800 ? 44 : 52;
+  const cardH = cardW * 1.5;
+  const figW = Math.min(small ? 190 : 310, vw * 0.46, vh * 0.42);
+  const figH = figW * (250 / 220);
+  const figLeft = vw / 2 - figW / 2;
+  const figTop = vh * 0.56 - figH / 2;
+  // Wand tip coordinates inside the 220x250 Voldemort illustration.
+  const wand = { x: figLeft + figW * (198 / 220), y: figTop + figH * (88 / 250) };
+
+  const leftCount = Math.ceil(count / 2);
+  const rightCount = count - leftCount;
+  const makeSide = (n: number, side: 'left' | 'right'): Array<Omit<AvadaToken, 'id' | 'hitDelay'>> => {
+    const out: Array<Omit<AvadaToken, 'id' | 'hitDelay'>> = [];
+    for (let i = 0; i < n; i += 1) {
+      const t = n === 1 ? 0.5 : i / (n - 1);
+      const xPct = side === 'left' ? 9 + t * 21 : 91 - t * 21;
+      const yPct = 39 + t * 25;
+      const cx = Math.min(vw - cardW / 2 - 6, Math.max(cardW / 2 + 6, (xPct / 100) * vw));
+      const cy = Math.min(vh - cardH / 2 - 36, Math.max(cardH / 2 + 118, (yPct / 100) * vh));
+      out.push({
+        x: cx - cardW / 2,
+        y: cy - cardH / 2,
+        cx,
+        cy,
+        width: cardW,
+        height: cardH,
+        rot: side === 'left' ? -(5 + t * 7) : 5 + t * 7,
+        side,
+      });
+    }
+    return out;
+  };
+  const left = makeSide(leftCount, 'left');
+  const right = makeSide(rightCount, 'right');
+  const raw: Array<Omit<AvadaToken, 'id' | 'hitDelay'>> = [];
+  for (let i = 0; i < Math.max(leftCount, rightCount); i += 1) {
+    if (left[i]) raw.push(left[i]);
+    if (right[i]) raw.push(right[i]);
+  }
+
+  const stagger = count <= 1 ? 0 : Math.max(120, Math.min(300, 2400 / (count - 1)));
+  const hitStart = 1300;
+  const duration = count === 0 ? 3300 : Math.max(3600, hitStart + (count - 1) * stagger + 1250);
+  const palette = ['#9dffbf', '#e9ffef', '#ffe29a', '#ffb3cd', '#39e08a'];
+
+  const tokens: AvadaToken[] = raw.map((token, index) => ({ ...token, id: index, hitDelay: hitStart + index * stagger }));
+  const dust: AvadaDust[] = [];
+  const bolts: AvadaBolt[] = [];
+  let dustId = 0;
+  tokens.forEach((token) => {
+    // green lightning bolt from the wand to the card
+    const dx = token.cx - wand.x;
+    const dy = token.cy - wand.y;
+    const len = Math.max(1, Math.hypot(dx, dy));
+    const px = -dy / len;
+    const py = dx / len;
+    const points: string[] = [`M ${wand.x.toFixed(1)} ${wand.y.toFixed(1)}`];
+    const segments = 7;
+    for (let s = 1; s <= segments; s += 1) {
+      const t = s / segments;
+      const jitter = s === segments ? 0 : (rand() - 0.5) * 2 * (18 + rand() * 26);
+      const x = wand.x + dx * t + px * jitter;
+      const y = wand.y + dy * t + py * jitter;
+      points.push(`L ${x.toFixed(1)} ${y.toFixed(1)}`);
+    }
+    bolts.push({ id: token.id, d: points.join(' '), delay: Math.max(0, token.hitDelay - 110) });
+    for (let i = 0; i < 9; i += 1) {
+      const star = i % 3 === 0;
+      dust.push({
+        id: dustId++,
+        x: token.cx + (rand() - 0.5) * cardW * 0.7,
+        y: token.cy + (rand() - 0.5) * cardH * 0.7,
+        dx: (rand() - 0.5) * 280 + (token.side === 'left' ? -30 : 30),
+        dy: -(50 + rand() * 230),
+        delay: token.hitDelay + 50 + rand() * 130,
+        duration: 720 + rand() * 520,
+        size: star ? 13 + rand() * 9 : 3 + rand() * 6,
+        color: palette[Math.floor(rand() * palette.length)],
+        star,
+      });
+    }
+  });
+
+  return {
+    vw,
+    vh,
+    duration,
+    tokens,
+    dust,
+    bolts,
+    figure: { left: figLeft, top: figTop, width: figW, height: figH },
+  };
+}
+
+export function AvadaKedavraOverlay({ event, onDone }: { event: AvadaEvent; onDone: () => void }) {
+  const doneRef = useRef(onDone);
+  doneRef.current = onDone;
+  const [plan] = useState<AvadaPlan>(() => buildAvadaPlan(event));
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => doneRef.current(), plan.duration);
+    return () => window.clearTimeout(timer);
+  }, [event.id, plan.duration]);
+
+  return createPortal(
+    <div
+      className="fx-overlay fx-avada"
+      style={{ '--avada-duration': `${plan.duration}ms` } as CSSProperties}
+      aria-hidden="true"
+    >
+      <div className="fx-avada__backdrop" />
+      <div className="fx-avada__rays" />
+      <div className="fx-avada__circle">
+        <span />
+        <span />
+        <span />
+      </div>
+      <svg className="fx-avada__bolts" viewBox={`0 0 ${plan.vw} ${plan.vh}`} preserveAspectRatio="none">
+        {plan.bolts.map((bolt) => (
+          <path
+            key={bolt.id}
+            d={bolt.d}
+            className="fx-avada__bolt"
+            pathLength={1}
+            style={{ animationDelay: `${bolt.delay}ms` }}
+          />
+        ))}
+      </svg>
+      <div
+        className="fx-avada__figure"
+        style={{
+          left: `${plan.figure.left}px`,
+          top: `${plan.figure.top}px`,
+          width: `${plan.figure.width}px`,
+          height: `${plan.figure.height}px`,
+        }}
+      >
+        <VoldemortArt />
+      </div>
+      <div className="fx-avada__tokens">
+        {plan.tokens.map((token) => (
+          <div
+            key={token.id}
+            className="fx-avada__token"
+            style={
+              {
+                left: `${token.x}px`,
+                top: `${token.y}px`,
+                width: `${token.width}px`,
+                height: `${token.height}px`,
+                animationDelay: `${token.hitDelay}ms`,
+                '--rot': `${token.rot}deg`,
+              } as CSSProperties
+            }
+          >
+            <CardBack style={{ '--cw': `${token.width}px` }} />
+            <span className="fx-avada__token-glow" />
+          </div>
+        ))}
+      </div>
+      <div className="fx-avada__zaps">
+        {plan.tokens.map((token) => (
+          <span
+            key={token.id}
+            className="fx-avada__zap"
+            style={{ left: `${token.cx}px`, top: `${token.cy}px`, animationDelay: `${Math.max(0, token.hitDelay - 60)}ms` }}
+          >
+            ✹
+          </span>
+        ))}
+      </div>
+      <div className="fx-avada__dust">
+        {plan.dust.map((particle) => (
+          <span
+            key={particle.id}
+            className={particle.star ? 'fx-avada__dust-star' : 'fx-avada__dust-dot'}
+            style={
+              {
+                left: `${particle.x}px`,
+                top: `${particle.y}px`,
+                color: particle.color,
+                ...(particle.star
+                  ? { fontSize: `${particle.size}px` }
+                  : { width: `${particle.size}px`, height: `${particle.size}px`, background: particle.color }),
+                animationDelay: `${particle.delay}ms`,
+                animationDuration: `${particle.duration}ms`,
+                '--dx': `${particle.dx}px`,
+                '--dy': `${particle.dy}px`,
+              } as unknown as CSSProperties
+            }
+          >
+            {particle.star ? '✦' : null}
+          </span>
+        ))}
+      </div>
+      <div className="fx-avada__flash" />
+      <div className="fx-avada__title">
+        <span className="fx-avada__kicker">☠️ Yasak Büyü</span>
+        <h2>Avada Kedavra!</h2>
+        <p>
+          <strong>{event.actorName}</strong> Voldemort kartını oynadı;{' '}
+          {event.destroyedCards > 0 ? (
+            <>
+              rakiplerin <strong>{event.destroyedCards} kartı</strong> toz olup uçtu ve{' '}
+            </>
+          ) : (
+            <>rakiplerin kartları toz olup uçtu ve </>
+          )}
+          <strong>oyunu anında kazandı!</strong>
+        </p>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Win overlay with confetti and scoreboard
 // ---------------------------------------------------------------------------
 
@@ -556,6 +826,11 @@ export function WinOverlay({
 }) {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The victory fanfare plays when the result screen actually appears, i.e.
+  // after any spell overlay (Avada Kedavra, Key, Hogwarts, Dobby) has finished.
+  useEffect(() => {
+    sfx.win();
+  }, []);
   const isHost = state.you === state.hostId;
   const winner = state.players.find((player) => player.id === state.winnerId) ?? null;
   const isWinner = winner?.id === state.you;

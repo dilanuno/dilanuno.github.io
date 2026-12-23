@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { Card } from '../game/types';
-import { DobbyArt, HogwartsScene, KeyArt } from './Art';
+import { DobbyArt, HogwartsScene, KeyArt, VoldemortArt } from './Art';
 
 export function SkipGlyph({ className = '' }: { className?: string }) {
   return (
@@ -44,6 +44,21 @@ export function SnapGlyph({ className = '' }: { className?: string }) {
     <svg className={className} viewBox="0 0 48 48" fill="none" aria-hidden="true">
       <path d="M24 6 L28 19 L41 23 L28 27 L24 41 L20 27 L7 23 L20 19Z" fill="currentColor" />
       <path d="M38 9 L40 14 M43 18 L38 19 M10 35 L13 31 M15 41 L16 36 M38 36 L34 33" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function SkullGlyph({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path
+        d="M24 5 C14 5 7 12 7 22 C7 28 10 32.5 14 35.5 L14 41 H20 L21 37 H23 L24 41 L25 37 H27 L28 41 H34 L34 35.5 C38 32.5 41 28 41 22 C41 12 34 5 24 5 Z"
+        fill="currentColor"
+      />
+      <ellipse cx="17" cy="22" rx="4.2" ry="4.8" fill="#071410" />
+      <ellipse cx="31" cy="22" rx="4.2" ry="4.8" fill="#071410" />
+      <path d="M24 26 L21 31 H27 Z" fill="#071410" />
+      <path d="M21 36 V41 M27 36 V41" stroke="#071410" strokeWidth="2" />
     </svg>
   );
 }
@@ -123,6 +138,8 @@ function cornerContent(card: Card): { node: ReactNode; wide: boolean; icon: bool
       return { node: <SwapGlyph />, wide: false, icon: true };
     case 'dobby':
       return { node: <SnapGlyph />, wide: false, icon: true };
+    case 'voldemort':
+      return { node: <SkullGlyph />, wide: false, icon: true };
     default:
       return { node: '', wide: false, icon: false };
   }
@@ -258,6 +275,26 @@ function DobbyFace({ card }: { card: Card }) {
   );
 }
 
+function VoldemortFace({ card }: { card: Card }) {
+  return (
+    <div className="card-face__inner card-face__inner--voldemort">
+      <div className="voldemort-face__rays" />
+      <span className="voldemort-face__spark voldemort-face__spark--1">✦</span>
+      <span className="voldemort-face__spark voldemort-face__spark--2">✧</span>
+      <span className="voldemort-face__spark voldemort-face__spark--3">·</span>
+      <Corner card={card} position="tl" dark />
+      <Corner card={card} position="tr" dark />
+      <div className="voldemort-face__scene">
+        <VoldemortArt />
+      </div>
+      <div className="voldemort-face__label">
+        <span className="voldemort-face__title">VOLDEMORT</span>
+        <span className="voldemort-face__sub">AVADA KEDAVRA</span>
+      </div>
+    </div>
+  );
+}
+
 export function UnoCard({
   card,
   faceDown = false,
@@ -283,6 +320,7 @@ export function UnoCard({
       {card.type === 'key' ? <KeyFace card={card} /> : null}
       {card.type === 'hogwarts' ? <HogwartsFace card={card} /> : null}
       {card.type === 'dobby' ? <DobbyFace card={card} /> : null}
+      {card.type === 'voldemort' ? <VoldemortFace card={card} /> : null}
     </div>
   );
 }

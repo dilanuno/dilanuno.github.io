@@ -83,8 +83,20 @@ export default function App() {
             : `🧦 ${event.actorName} parmak şıklattı; elinde renkli kart yoktu.`,
           'magic',
         );
+      } else if (event.type === 'avadaKedavra') {
+        sfx.avada();
+        overlaySeq.current += 1;
+        const key = overlaySeq.current;
+        setOverlays((previous) => [...previous, { key, event }]);
+        notify(
+          event.destroyedCards > 0
+            ? `☠️ ${event.actorName} Voldemort kartını oynadı! Avada Kedavra ile rakiplerin ${event.destroyedCards} kartı toz olup uçtu ve oyunu anında kazandı!`
+            : `☠️ ${event.actorName} Voldemort kartını oynadı! Avada Kedavra ile oyunu anında kazandı!`,
+          'magic',
+        );
       } else if (event.type === 'win') {
-        sfx.win();
+        // The victory fanfare is played by the result overlay when it mounts,
+        // so it starts after any full-screen spell animation has finished.
       } else if (event.type === 'timeout') {
         sfx.timeout();
         notify(
