@@ -373,11 +373,9 @@ export function playCard(
   }
 
   let target: Player | undefined;
-  if (card.type === 'hogwarts' || card.type === 'dobby') {
+  if (card.type === 'hogwarts') {
     const opponents = room.players.filter((p) => p.id !== player.id);
-    if (opponents.length === 0) {
-      return fail(card.type === 'hogwarts' ? 'El değiştirecek bir rakip yok.' : 'Etkilenecek bir rakip yok.');
-    }
+    if (opponents.length === 0) return fail('El değiştirecek bir rakip yok.');
     if (opts.targetId) {
       target = opponents.find((p) => p.id === opts.targetId);
       if (!target) return fail('Seçilen rakip bulunamadı.');
@@ -385,11 +383,7 @@ export function playCard(
       // Two-player game: the only opponent is the target automatically.
       target = opponents[0];
     } else {
-      return fail(
-        card.type === 'hogwarts'
-          ? 'Hogwarts kartı için bir rakip seçmelisin.'
-          : 'Dobby kartı için bir rakip seçmelisin.',
-      );
+      return fail('Hogwarts kartı için bir rakip seçmelisin.');
     }
   }
 
@@ -399,7 +393,7 @@ export function playCard(
   // Move the card from the hand to the discard pile.
   player.hand.splice(cardIndex, 1);
   room.discard.push(card);
-  // Dobby uses its chosen color only on the target's hand; it does NOT change the active color.
+  // Dobby uses its chosen color only on the actor's own hand; it does NOT change the active color.
   if (card.type !== 'dobby') {
     if (chosenColor) room.activeColor = chosenColor;
     else if (card.color) room.activeColor = card.color;
@@ -408,22 +402,22 @@ export function playCard(
   const colorSuffix =
     chosenColor && card.type !== 'dobby' ? ` ve rengi ${COLOR_NAMES[chosenColor]} yaptı` : '';
 
-  if (card.type === 'dobby' && target && chosenColor) {
+  if (card.type === 'dobby' && chosenColor) {
     let coloredCardCount = 0;
     let changedCount = 0;
-    target.hand = target.hand.map((targetCard) => {
+    player.hand = player.hand.map((handCard) => {
       // Wild-type cards (Joker, +4, Key, Hogwarts, Dobby) are colorless and stay untouched.
-      if (targetCard.color === null) return targetCard;
+      if (handCard.color === null) return handCard;
       coloredCardCount += 1;
-      if (targetCard.color === chosenColor) return targetCard;
+      if (handCard.color === chosenColor) return handCard;
       changedCount += 1;
-      return { ...targetCard, color: chosenColor };
+      return { ...handCard, color: chosenColor };
     });
     addLog(
       room,
       coloredCardCount > 0
-        ? `${player.name} Dobby kartını oynadı; ${target.name} oyuncusunun elindeki ${coloredCardCount} renkli kart ${COLOR_NAMES[chosenColor]} renge dönüştü! 🧦`
-        : `${player.name} Dobby kartını oynadı; ${target.name} oyuncusunun elinde renkli kart yoktu.`,
+        ? `${player.name} Dobby kartını oynadı; elindeki ${coloredCardCount} renkli kart ${COLOR_NAMES[chosenColor]} renge dönüştü! 🧦`
+        : `${player.name} Dobby kartını oynadı; elinde renkli kart yoktu.`,
       'magic',
     );
     room.lastMove = {
@@ -433,8 +427,6 @@ export function playCard(
       playerName: player.name,
       card,
       color: chosenColor,
-      targetId: target.id,
-      targetName: target.name,
       auto,
     };
     events.push(
@@ -443,15 +435,13 @@ export function playCard(
         type: 'dobbySnap',
         actorId: player.id,
         actorName: player.name,
-        targetId: target.id,
-        targetName: target.name,
         color: chosenColor,
         coloredCardCount,
         changedCount,
       }),
     );
 
-    // The active color is intentionally kept: Dobby only recolors the opponent's cards.
+    // The active color is intentionally kept: Dobby only recolors the actor's own cards.
     if (player.hand.length === 0) {
       events.push(finishRound(room, player));
       return ok(events);
@@ -709,36 +699,6 @@ function pickAutoTarget(room: RoomState, actor: Player): Player | undefined {
   return [...opponents].sort((a, b) => a.hand.length - b.hand.length)[0];
 }
 
-/** Dobby targets the opponent holding the most colored (recolorable) cards. */
-function pickDobbyTarget(room: RoomState, actor: Player): Player | undefined {
-  const opponents = room.players.filter((p) => p.id !== actor.id);
-  if (opponents.length === 0) return undefined;
-  const colored = (player: Player) => player.hand.filter((c) => c.color !== null).length;
-  return [...opponents].sort((a, b) => colored(b) - colored(a))[0];
-}
-
-/**
- * Pick a color different from the active color for Dobby, preferring one the
- * target holds least of, so their recolored cards cannot be played on the
- * unchanged active color.
- */
-function pickDobbyColor(hand: Card[], activeColor: CardColor): CardColor {
-  const counts: Record<CardColor, number> = { red: 0, yellow: 0, green: 0, blue: 0 };
-  for (const card of hand) {
-    if (card.color) counts[card.color] += 1;
-  }
-  let choice: CardColor = COLORS.find((color) => color !== activeColor) ?? 'red';
-  let fewest = Number.POSITIVE_INFINITY;
-  for (const color of COLORS) {
-    if (color === activeColor) continue;
-    if (counts[color] < fewest) {
-      choice = color;
-      fewest = counts[color];
-    }
-  }
-  return choice;
-}
-
 /** Called by the host when the 15 second bar runs out. Always produces a legal move. */
 export function applyTimeout(room: RoomState, now: number = Date.now()): ActionResult {
   if (room.phase !== 'playing') return fail('Oyun aktif değil.');
@@ -771,16 +731,9 @@ export function applyTimeout(room: RoomState, now: number = Date.now()): ActionR
   const opts: PlayOptions = { auto: true };
 
   if (choice.type === 'dobby') {
-    const target = pickDobbyTarget(room, player);
-    if (!target) {
-      const res = drawCard(room, player.id, now);
-      return ok([
-        { id: makeEventId(), type: 'timeout', playerId: player.id, playerName: player.name },
-        ...(res.animations ?? []),
-      ]);
-    }
-    opts.targetId = target.id;
-    opts.color = pickDobbyColor(target.hand, room.activeColor);
+    // Dobby does not change the active color, so recoloring our own hand to the
+    // active color makes every remaining colored card immediately playable later.
+    opts.color = room.activeColor;
   } else if (needsColorChoice(choice)) {
     opts.color = pickAutoColor(player.hand, room.activeColor);
   }

@@ -432,7 +432,7 @@ function PlayChoiceModal({
   const isDobby = card.type === 'dobby';
   const isKey = card.type === 'key';
   const isWild4 = card.type === 'wild4';
-  const needsTarget = isHogwarts || isDobby;
+  const needsTarget = isHogwarts;
 
   useEffect(() => {
     setColor(null);
@@ -459,7 +459,7 @@ function PlayChoiceModal({
         ? 'Elleri değiştiren büyü'
         : 'Büyülü hamle';
   const lead = isDobby
-    ? 'Bir rakip ve bir renk seç. Rakibin elindeki tüm renkli kartlar seçtiğin renge dönüşür; Dobby parmak şıklatıp ışınlanır.'
+    ? 'Bir renk seç. Elindeki tüm renkli kartlar seçtiğin renge dönüşür; Dobby parmak şıklatıp ışınlanır.'
     : isKey
       ? 'Anahtar Kartı +4 gibi çalışır, sandığı açar ve 10 saniye boyunca rakip ellerini gösterir.'
       : isHogwarts
@@ -533,9 +533,9 @@ function PlayChoiceModal({
 
       <div className="field play-modal__field">
         <span className="field__label">
-          <Palette size={13} /> {isDobby ? 'Kartların yeni rengi' : 'Yeni renk'}
+          <Palette size={13} /> {isDobby ? 'Elindeki kartların yeni rengi' : 'Yeni renk'}
         </span>
-        <div className="color-grid" role="group" aria-label={isDobby ? 'Kartların yeni rengini seç' : 'Yeni renk seç'}>
+        <div className="color-grid" role="group" aria-label={isDobby ? 'Elindeki kartların yeni rengini seç' : 'Yeni renk seç'}>
           {COLORS.map((item) => (
             <button
               key={item}
@@ -556,8 +556,8 @@ function PlayChoiceModal({
         </div>
         {isDobby && (
           <span className="field__hint">
-            Aktif renk <strong>{COLOR_NAMES[activeColor]}</strong> olarak kalır. Dobby yalnızca hedef rakibin renkli
-            kartlarını değiştirir.
+            Aktif renk <strong>{COLOR_NAMES[activeColor]}</strong> olarak kalır. Dobby yalnızca senin elindeki renkli
+            kartları değiştirir.
           </span>
         )}
       </div>
@@ -585,10 +585,9 @@ function PlayChoiceModal({
           <>
             <Hand size={16} />
             <span>
-              <strong>{target ? target.name : 'Seçtiğin rakibin'}</strong> elindeki tüm renkli sayı ve aksiyon kartları{' '}
-              <strong>{color ? COLOR_NAMES[color] : 'seçtiğin'}</strong> renge dönüşür. Joker, +4, Anahtar, Hogwarts ve
-              Dobby gibi renksiz kartlar etkilenmez. Aktif renkten farklı bir renk seçersen rakip bu kartları
-              oynayamaz.
+              Elindeki tüm renkli sayı ve aksiyon kartları <strong>{color ? COLOR_NAMES[color] : 'seçtiğin'}</strong>{' '}
+              renge dönüşür. Joker, +4, Anahtar, Hogwarts ve Dobby gibi renksiz kartlar etkilenmez. Aktif renkle aynı
+              rengi seçersen kalan renkli kartların aktif renge uygun hale gelir.
             </span>
           </>
         )}
@@ -965,7 +964,7 @@ export function GameScreen({
   const isMyTurn = state.phase === 'playing' && state.currentId === state.you;
   const activeOverlay = overlays[0] ?? null;
   const dobbyRecoloringMe = Boolean(
-    activeOverlay?.event.type === 'dobbySnap' && activeOverlay.event.targetId === state.you,
+    activeOverlay?.event.type === 'dobbySnap' && activeOverlay.event.actorId === state.you,
   );
   const dobbyRecolorColor =
     activeOverlay?.event.type === 'dobbySnap' ? COLOR_HEX[activeOverlay.event.color] : undefined;

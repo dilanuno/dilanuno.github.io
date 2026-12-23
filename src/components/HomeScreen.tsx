@@ -402,7 +402,7 @@ export function HomeScreen({
               <Stars count={3} />
               <p>
                 <strong>♥DİLAN♥</strong> kapalı kartların sırtında. <br />
-                Anahtar sandığı açar, Hogwarts elleri, Dobby renkleri değiştirir.
+                Anahtar sandığı açar, Hogwarts elleri, Dobby kendi renklerini değiştirir.
               </p>
             </div>
           </div>

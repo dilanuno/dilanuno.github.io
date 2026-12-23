@@ -250,7 +250,7 @@ export function LobbyScreen({
                   <Landmark size={14} /> <strong>Hogwarts Kartı:</strong> tüm elleri havada uçurarak değiştirir.
                 </li>
                 <li>
-                  <Sparkles size={14} /> <strong>Dobby Kartı:</strong> parmak şıklatır, rakibin renkli kartlarını seçtiğin renge çevirir.
+                  <Sparkles size={14} /> <strong>Dobby Kartı:</strong> parmak şıklatır, kendi renkli kartlarını seçtiğin renge çevirir.
                 </li>
                 <li>
                   <Heart size={14} /> <strong>♥DİLAN♥</strong> kapalı kartlar ve 15 saniyelik hamle barı.

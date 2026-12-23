@@ -43,7 +43,7 @@ export const RULE_SECTIONS: RuleSection[] = [
   {
     icon: 'dobby',
     title: 'Dobby Kartı',
-    text: 'Her zaman oynanabilir ve aktif rengi değiştirmez. Kartı atan oyuncu bir rakip ve bir renk seçer; seçilen rakibin elindeki tüm renkli sayı ve aksiyon kartları o renge dönüşür. Joker, +4, Anahtar, Hogwarts ve Dobby gibi renksiz kartlar etkilenmez. Dobby parmak şıklatır, ışınlanır ve büyü efektiyle renkleri değiştirir. Seçilen renk aktif renkten farklıysa rakip elindeki bu kartları oynayamaz.',
+    text: 'Her zaman oynanabilir ve aktif rengi değiştirmez. Kartı atan oyuncu bir renk seçer; kendi elindeki tüm renkli sayı ve aksiyon kartları o renge dönüşür. Joker, +4, Anahtar, Hogwarts ve Dobby gibi renksiz kartlar etkilenmez. Dobby parmak şıklatır, ışınlanır ve büyü efektiyle elindeki kartların rengini değiştirir. Aktif renkle aynı rengi seçmek kalan renkli kartları aktif renge uygun hale getirir.',
   },
   {
     icon: 'repeat',

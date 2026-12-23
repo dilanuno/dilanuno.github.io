@@ -151,13 +151,17 @@ try {
   await shot(host, '26-game-4p-after-swap.png');
   await shot(g3, '26b-zeynep-mobile-after-swap.png');
 
-  console.log('3b) Dobby card targets one of three opponents and recolors only that hand');
+  console.log('3b) Dobby card recolors only the actor\'s own hand in a 4-player game');
   await setScenario(host, {
     color: 'red',
     top: { id: 'topD', type: 'number', color: 'red', value: '5' },
     current: 0,
     hands: [
-      [{ id: 'dob', type: 'dobby', color: null }, { id: 'h0r', type: 'number', color: 'red', value: '9' }],
+      [
+        { id: 'dob', type: 'dobby', color: null },
+        { id: 'h0r', type: 'number', color: 'red', value: '9' },
+        { id: 'h0b', type: 'number', color: 'blue', value: '2' },
+      ],
       [{ id: 'a1', type: 'number', color: 'red', value: '1' }, { id: 'a2', type: 'number', color: 'blue', value: '2' }],
       [{ id: 'm1', type: 'number', color: 'yellow', value: '3' }, { id: 'm2', type: 'number', color: 'green', value: '4' }, { id: 'm3', type: 'wild', color: null }],
       [{ id: 'z1', type: 'number', color: 'blue', value: '5' }, { id: 'z2', type: 'number', color: 'red', value: '6' }, { id: 'z3', type: 'number', color: 'green', value: '7' }, { id: 'z4', type: 'wild4', color: null }],
@@ -168,12 +172,11 @@ try {
   await host.waitForTimeout(350);
   await host.locator('.hand-card[aria-label^="Dobby Kartı"]').click();
   await host.waitForSelector('.play-modal');
-  check('Dobby offers all three opponents as targets', (await host.locator('.target-option').count()) === 3);
-  check('Dobby confirm is disabled until target and color are chosen', await host.getByRole('button', { name: /Parmak Şıklat/ }).isDisabled());
-  await host.locator('.target-option', { hasText: 'Mehmet' }).click();
+  check('Dobby asks for no opponent target in a 4-player game either', (await host.locator('.target-option').count()) === 0);
+  check('Dobby confirm is disabled until a color is chosen', await host.getByRole('button', { name: /Parmak Şıklat/ }).isDisabled());
   await host.locator('.play-modal .color-option--green').click();
   await host.waitForTimeout(150);
-  await shot(host, '24b-dobby-targets.png');
+  await shot(host, '24b-dobby-modal.png');
   await host.getByRole('button', { name: /Parmak Şıklat/ }).click();
   await host.waitForSelector('.fx-dobby', { timeout: 5000 });
   await host.waitForTimeout(1050);
@@ -183,6 +186,7 @@ try {
   const dobby4 = await host.evaluate(() => {
     const room = window.__dilanRoom.room;
     return {
+      ids: room.players.map((p) => p.hand.map((c) => c.id)),
       colors: room.players.map((p) => p.hand.map((c) => c.color)),
       active: room.activeColor,
       top: room.discard[room.discard.length - 1].id,
@@ -190,12 +194,14 @@ try {
     };
   });
   check(
-    'Only the chosen opponent hand is recolored',
-    JSON.stringify(dobby4.colors[2]) === JSON.stringify(['green', 'green', null]) &&
-      JSON.stringify(dobby4.colors[1]) === JSON.stringify(['red', 'blue']) &&
+    'Only the actor\'s remaining colored cards are recolored',
+    JSON.stringify(dobby4.colors[0]) === JSON.stringify(['green', 'green']) &&
+      JSON.stringify(dobby4.ids[0]) === JSON.stringify(['h0r', 'h0b']) &&
+      JSON.stringify(dobby4.colors[2]) === JSON.stringify(['yellow', 'green', null]) &&
       JSON.stringify(dobby4.colors[3]) === JSON.stringify(['blue', 'red', 'green', null]),
     JSON.stringify(dobby4.colors),
   );
+  check('All opponent hands stay untouched', JSON.stringify(dobby4.colors[1]) === JSON.stringify(['red', 'blue']));
   check('Dobby keeps active color red and passes the turn to Ayşe', dobby4.active === 'red' && dobby4.top === 'dob' && dobby4.currentIndex === 1);
   await g1.waitForFunction(() => document.querySelector('.turn-timer.is-mine') !== null, null, { timeout: 4000 });
   check('Ayşe (next player) sees her turn begin normally with a red card', await g1.locator('.turn-timer.is-mine').isVisible());

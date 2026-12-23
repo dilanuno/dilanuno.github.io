@@ -79,8 +79,8 @@ export default function App() {
         setOverlays((previous) => [...previous, { key, event }]);
         notify(
           event.coloredCardCount > 0
-            ? `🧦 ${event.actorName} parmak şıklattı! ${event.targetName} oyuncusunun ${event.coloredCardCount} renkli kartı ${COLOR_NAMES[event.color]} renge dönüştü.`
-            : `🧦 ${event.actorName} parmak şıklattı; ${event.targetName} oyuncusunun elinde renkli kart yoktu.`,
+            ? `🧦 ${event.actorName} parmak şıklattı! Elindeki ${event.coloredCardCount} renkli kart ${COLOR_NAMES[event.color]} renge dönüştü.`
+            : `🧦 ${event.actorName} parmak şıklattı; elinde renkli kart yoktu.`,
           'magic',
         );
       } else if (event.type === 'win') {

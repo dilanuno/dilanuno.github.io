@@ -5,7 +5,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 **Canlı site:** https://dilanuno.github.io/
 **GitHub deposu:** https://github.com/dilanuno/dilanuno.github.io
 
-[![Testler](https://img.shields.io/badge/testler-44%20test%20%2B%202%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
+[![Testler](https://img.shields.io/badge/testler-43%20test%20%2B%202%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6-646cff)](https://vite.dev/)
 [![WebRTC](https://img.shields.io/badge/online-PeerJS%20WebRTC-ff93b8)](https://peerjs.com/)
@@ -19,7 +19,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 - **114 kartlık özel deste** — 4 renk klasik UNO kartları (0–9, Atla, Yön Değiştir, +2), 4 Joker, 4 +4, **2 Anahtar Kartı**, **2 Hogwarts Kartı** ve **2 Dobby Kartı**.
 - **🔑 Anahtar Kartı & Sandık** — Sol alttaki sandık yalnızca Anahtar Kartı ile açılır. Kartı oynayan oyuncu +4 cezası verir, rengi seçer; sandıktan asa yükselir, büyü patlaması yaşanır ve **10 saniye boyunca tüm rakiplerin kartlarını görür**. Gösterge çubuğu ve geri sayım eşlik eder; süre bitince kartlar yeniden gizlenir. İkinci anahtar asayı yeniden uyandırır ve sandığı ilk açanın adı korunur.
 - **🏰 Hogwarts Kartı** — Rakibini (2 kişilikte otomatik) ve yeni rengi seçersin. Senin elindeki tüm kartlarla rakibin elindeki tüm kartlar **havada uçarak** yer değiştirir: büyü çemberi, dönen işaretler, ışık hüzmeleri, kart uçuşları ve merkezî patlama. Sıra normal yönde devam eder.
-- **🧦 Dobby Kartı** — Üzerinde özel çizilmiş Dobby illüstrasyonu bulunan bu kart her zaman oynanabilir ve **aktif rengi değiştirmez**. Kartı atan oyuncu bir rakip ve bir renk seçer; rakibin elindeki tüm renkli sayı ve aksiyon kartları seçilen renge dönüşür (joker, +4, Anahtar, Hogwarts ve Dobby gibi renksiz kartlar etkilenmez). Efekt sırasında Dobby parmak şıklatır, “ŞAK!” yazısı ve şıklatma halkaları patlar, ışınlanma dumanı ve yıldız/spor çorapları eşliğinde gözden kaybolur; renkli kartlar hedefe uçup patlama yaratır.
+- **🧦 Dobby Kartı** — Üzerinde özel çizilmiş Dobby illüstrasyonu bulunan bu kart her zaman oynanabilir ve **aktif rengi değiştirmez**. Kartı atan oyuncu bir renk seçer; **kendi elindeki** tüm renkli sayı ve aksiyon kartları seçilen renge dönüşür (joker, +4, Anahtar, Hogwarts ve Dobby gibi renksiz kartlar etkilenmez). Aktif renkle aynı rengi seçmek kalan renkli kartları aktif renge uygun hale getirir. Efekt sırasında Dobby parmak şıklatır, “ŞAK!” yazısı ve şıklatma halkaları patlar, ışınlanma dumanı ve yıldız/spor çorapları eşliğinde gözden kaybolur; renklenen kartlar oyuncunun kendi eline doğru uçup patlama yaratır.
 - **Kart uçuş animasyonları** — Oynanan her normal kart kaynağından ortadaki ıskarta yığınına kavis çizerek uçar; desteden çekilen her kart (manuel veya otomatik) destenin üzerinden oyuncuya doğru uçar. Böylece hangi kartın nereden geldiği ve kime gittiği kolayca takip edilir.
 - **Otomatik tek kart çekme** — Sıra sana geldiğinde oynayabileceğin hiçbir kart yoksa desteden otomatik olarak yalnızca **1 kart** çekersin; çekilen kart renge uygun olsa da olmasa da sıra bir sonraki oyuncuya geçer. Her oyuncunun turda tek hamlesi vardır: bir kart oynar ya da desteden 1 kart çekip pas geçer.
 - **15 saniyelik hamle barı** — Her oyuncunun hamlesi için 15 saniyelik renkli bir süre barı vardır. Süre dolarsa sistem otomatik hamle yapar: uygun bir kart oynar (öncelikle Atla/Yön, sonra eşleşen sayı, sonra ceza kartları), yoksa kart çekip pas geçer.
@@ -58,7 +58,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 | +4 Joker | Her zaman oynanır; renk seçersin, sıradaki oyuncu 4 kart çeker ve atlanır. |
 | 🔑 Anahtar Kartı | +4 gibi çalışır; ayrıca sandığı açar ve 10 saniye rakip ellerini gösterir. |
 | 🏰 Hogwarts Kartı | Her zaman oynanır; seçtiğin rakiple tüm eller yer değiştirir, sonra sıra normal yönde ilerler. |
-| 🧦 Dobby Kartı | Her zaman oynanır, aktif rengi değiştirmez. Seçtiğin rakibin elindeki tüm renkli kartlar seçtiğin renge dönüşür; sıra normal yönde ilerler. |
+| 🧦 Dobby Kartı | Her zaman oynanır, aktif rengi değiştirmez. Seçtiğin renge göre kendi elindeki tüm renkli kartlar o renge dönüşür; sıra normal yönde ilerler. |
 
 ### Ev kuralları (bu oyuna özel)
 
@@ -66,7 +66,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 - **Tek hamle hakkı:** Her oyuncu turunda ya bir kart oynar ya da "Kart Çek & Pas" ile desteden 1 kart çekip sırayı devreder. Otomatik çekme de yalnızca 1 kart çeker ve turu bitirir; renk gelene kadar peş peşe kart çekilmez.
 - **İki kişilik ek turlar:** Atla, Yön Değiştir, +2, +4 ve Anahtar iki kişilik oyunda sırayı tekrar sana verir. Bu ek turda oynayabileceğin kart yoksa otomatik olarak 1 kart çekip sırayı rakibe devredersin.
 - **Hogwarts'ı son kart olarak oynamak:** El değişimi yine yapılır. Rakibin eli sana geçtiği için elin boşalmaz ve oyun hemen bitmez; bu yüzden Hogwarts'ı son kartın yapmamaya çalış.
-- **Dobby Kartı:** Aktif renk olduğu gibi kalır. Dobby'yi atan oyuncu hedef rakibi ve yeni rengi seçer; hedefin elindeki tüm renkli (sayı ve aksiyon) kartlar o renge boyanır. Renksiz özel kartlar etkilenmez. Aktif renkten farklı bir renk seçmek rakibin bu kartları oynayamamasına yol açar; aynı rengi seçmek ise ona aktif renkte bir el vermiş olur. Dobby'yi son kartın olarak oynarsan elin boşaldığı için normal şekilde kazanırsın.
+- **Dobby Kartı:** Aktif renk olduğu gibi kalır. Dobby'yi atan oyuncu bir renk seçer ve **kendi elindeki** tüm renkli (sayı ve aksiyon) kartlar o renge boyanır; rakiplerin elleri değişmez. Renksiz özel kartlar etkilenmez. Aktif renkle aynı rengi seçmek kalan renkli kartları aktif renge uygun hale getirir; farklı bir renk seçmek ise onları aktif renk değişene kadar oynanamaz yapabilir. Dobby'yi son kartın olarak oynarsan elin boşaldığı için normal şekilde kazanırsın.
 - **Deste biterse:** En üstteki kart hariç atılan kartlar karıştırılıp yeni deste olur.
 - **Oyunun sahibi:** Oda, oda sahibinin sekmesi açık olduğu sürece yaşar. Oda sahibi çıkarsa oda kapanır; diğer oyuncular ana sayfaya döner.
 
@@ -100,7 +100,7 @@ src/
     constants.ts     # Renkler, süreler, oda kodu/token üretimi
     deck.ts          # 114 kartlık deste, etiketler, sıralama
     engine.ts        # Tüm oyun kuralları ve otomatik hamle politikası
-    engine.test.ts   # 44 birim + simülasyon testi
+    engine.test.ts   # 43 birim + simülasyon testi
   net/session.ts     # PeerJS host/misafir oturumları, protokol, yeniden bağlanma
   components/
     Art.tsx          # Gökyüzü, şato, sandık, asa, anahtar, Hogwarts ve Dobby görseli
@@ -114,8 +114,8 @@ src/
   App.tsx            # Oturum yaşam döngüsü, davet linki, bildirimler
   sound.ts           # Web Audio ses efektleri
 scripts/
-  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (56 kontrol)
-  e2e-multi.mjs      # 4 kişilik + Dobby hedefleme + yeniden bağlanma testi (33 kontrol)
+  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (58 kontrol)
+  e2e-multi.mjs      # 4 kişilik + Dobby + yeniden bağlanma testi (34 kontrol)
 ```
 
 ## 🚀 Yerelde çalıştırma
@@ -131,7 +131,7 @@ Ardından http://localhost:5173 adresini aç. İki farklı sekme veya farklı ta
 
 ```bash
 npm run typecheck   # TypeScript denetimi
-npm test            # 44 test: birim, kural ve tam oyun simülasyonu
+npm test            # 43 test: birim, kural ve tam oyun simülasyonu
 npm run build       # dist/ üretir (tsc + vite build)
 npm run preview     # üretilen statik siteyi önizler
 ```
@@ -146,7 +146,7 @@ npm run dev
 
 # 2. terminal (Chrome varsayılan konumda değilse CHROME_PATH ayarla)
 npm run test:e2e          # 2 kişilik: anahtar, Hogwarts, Dobby, kart uçuşları, tek kart çekme, süre aşımı, kazanma, mobil
-npm run test:e2e:multi    # 4 kişilik: Hogwarts/Dobby hedef seçimi, misafir hamlesi, sayfa yenileme, ayrılma
+npm run test:e2e:multi    # 4 kişilik: Hogwarts hedef seçimi, Dobby, misafir hamlesi, sayfa yenileme, ayrılma
 ```
 
 Windows dışında Chrome yolu farklıysa: `CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`.

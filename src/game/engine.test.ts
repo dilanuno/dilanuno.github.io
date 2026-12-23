@@ -717,110 +717,106 @@ describe('Hogwarts card', () => {
 });
 
 describe('Dobby card', () => {
-  it('recolors every colored card in the chosen opponent\'s hand but keeps the active color', () => {
+  it('recolors every colored card in the actor\'s own hand but keeps the active color', () => {
     const room = lobby(3);
     startRound(room, room.hostId, NOW);
     controlled(room, NOW, {
       top: card('t', 'number', 'red', '5'),
       color: 'red',
       hands: [
-        [card('dobby', 'dobby', null), card('r9', 'number', 'red', '9'), card('b2', 'number', 'blue', '2')],
         [
-          card('p1a', 'number', 'red', '1'),
-          card('p1b', 'number', 'blue', '2'),
-          card('p1c', 'skip', 'green'),
-          card('p1w', 'wild', null),
-          card('p1h', 'hogwarts', null),
+          card('dobby', 'dobby', null),
+          card('r9', 'number', 'red', '9'),
+          card('b2', 'number', 'blue', '2'),
+          card('s1', 'skip', 'green'),
+          card('w1', 'wild', null),
+          card('h1', 'hogwarts', null),
         ],
-        [card('p2a', 'number', 'yellow', '3'), card('p2d', 'draw2', 'blue'), card('p2k', 'key', null), card('p2w4', 'wild4', null)],
+        [card('p1a', 'number', 'red', '1'), card('p1b', 'number', 'blue', '2')],
+        [card('p2a', 'number', 'yellow', '3'), card('p2b', 'draw2', 'blue')],
       ],
       deck: deckOf(10, 'red'),
     });
     const [p0, p1, p2] = room.players;
-    const res = playCard(room, p0.id, 'dobby', { color: 'green', targetId: p1.id }, NOW + 100);
+    const res = playCard(room, p0.id, 'dobby', { color: 'green' }, NOW + 100);
     expect(res.ok).toBe(true);
 
     // Active color and discard top: Dobby stays in the middle, active color is still red.
     expect(topCard(room)?.id).toBe('dobby');
     expect(room.activeColor).toBe('red');
-    // Actor keeps their other cards; target's colored cards all became green.
-    expect(p0.hand.map((c) => c.id)).toEqual(['r9', 'b2']);
-    expect(p1.hand.map((c) => c.color)).toEqual(['green', 'green', 'green', null, null]);
-    expect(p1.hand.map((c) => c.id)).toEqual(['p1a', 'p1b', 'p1c', 'p1w', 'p1h']);
-    expect(p1.hand[0]).toMatchObject({ type: 'number', value: '1', color: 'green' });
-    expect(p1.hand[2]).toMatchObject({ type: 'skip', color: 'green' });
-    // Wild-type cards are colorless and stay untouched; other opponents are untouched too.
-    expect(p1.hand[3]).toMatchObject({ type: 'wild', color: null });
-    expect(p1.hand[4]).toMatchObject({ type: 'hogwarts', color: null });
-    expect(p2.hand.map((c) => c.color)).toEqual(['yellow', 'blue', null, null]);
+    // Actor's own colored cards all became green; wild-type cards stay colorless.
+    expect(p0.hand.map((c) => c.id)).toEqual(['r9', 'b2', 's1', 'w1', 'h1']);
+    expect(p0.hand.map((c) => c.color)).toEqual(['green', 'green', 'green', null, null]);
+    expect(p0.hand[0]).toMatchObject({ type: 'number', value: '9', color: 'green' });
+    expect(p0.hand[3]).toMatchObject({ type: 'wild', color: null });
+    expect(p0.hand[4]).toMatchObject({ type: 'hogwarts', color: null });
+    // Opponents' hands are completely untouched by Dobby now.
+    expect(p1.hand.map((c) => c.color)).toEqual(['red', 'blue']);
+    expect(p2.hand.map((c) => c.color)).toEqual(['yellow', 'blue']);
 
-    // P1 has wild cards, so P1 can move normally; the turn simply advances one seat.
+    // P1 has a red card and can move normally; the turn simply advances one seat.
     expect(room.players[room.currentIndex].id).toBe(p1.id);
-    expect(p1.hand).toHaveLength(5);
+    expect(p1.hand).toHaveLength(2);
+    expect(p0.hand).toHaveLength(5);
     const snap = (res.animations ?? []).find((a) => a.type === 'dobbySnap');
     expect(snap).toMatchObject({
       type: 'dobbySnap',
       actorId: p0.id,
       actorName: 'Dilan',
-      targetId: p1.id,
-      targetName: 'Ayşe',
       color: 'green',
       coloredCardCount: 3,
       changedCount: 2,
     });
+    expect(snap).not.toHaveProperty('targetId');
     expect((res.animations ?? []).some((a) => a.type === 'cardPlayed')).toBe(false);
-    expect(room.lastMove).toMatchObject({ type: 'dobby', color: 'green', targetId: p1.id, targetName: 'Ayşe' });
-    expect(room.log.some((l) => l.text.includes('3 renkli kart Yeşil renge dönüştü'))).toBe(true);
-    // The target's hand stays private: Dobby does not reveal which cards were recolored.
-    const view = getPublicState(room, p0.id, NOW + 200);
-    expect(view.players.find((p) => p.id === p1.id)?.hand).toBeUndefined();
+    expect(room.lastMove).toMatchObject({ type: 'dobby', color: 'green', playerId: p0.id });
+    expect(room.lastMove).not.toHaveProperty('targetId');
+    expect(room.log.some((l) => l.text.includes('elindeki 3 renkli kart Yeşil renge dönüştü'))).toBe(true);
+    // The hand stays private for other viewers.
+    const view = getPublicState(room, p1.id, NOW + 200);
+    expect(view.players.find((p) => p.id === p0.id)?.hand).toBeUndefined();
     expect(view.activeColor).toBe('red');
   });
 
-  it('leaves a two-player opponent stuck on an off-color hand so they draw one card and pass', () => {
-    const room = lobby(2);
+  it('never touches opponents\' hands, even if an old targetId is passed along', () => {
+    const room = lobby(3);
     startRound(room, room.hostId, NOW);
     controlled(room, NOW, {
       top: card('t', 'number', 'red', '5'),
       color: 'red',
       hands: [
-        [card('dobby', 'dobby', null), card('p0r', 'number', 'red', '8')],
-        [card('p1a', 'number', 'red', '1'), card('p1b', 'number', 'blue', '2'), card('p1c', 'number', 'yellow', '3')],
+        [card('dobby', 'dobby', null), card('p0b', 'number', 'blue', '1'), card('p0y', 'number', 'yellow', '2')],
+        [card('p1a', 'number', 'red', '1'), card('p1b', 'number', 'blue', '2')],
+        [card('p2a', 'number', 'red', '2'), card('p2b', 'number', 'green', '3')],
       ],
-      // P1 draws blue 4 after the recolor; it is still not playable on active red.
-      deck: [card('d-extra', 'number', 'green', '6'), card('d-top', 'number', 'blue', '4')],
+      deck: deckOf(10, 'red'),
     });
-    const [p0, p1] = room.players;
-    const res = playCard(room, p0.id, 'dobby', { color: 'green' }, NOW + 200);
+    const [p0, p1, p2] = room.players;
+    const res = playCard(room, p0.id, 'dobby', { color: 'green', targetId: p1.id }, NOW + 150);
     expect(res.ok).toBe(true);
 
+    expect(p0.hand.map((c) => c.color)).toEqual(['green', 'green']);
+    expect(p1.hand.map((c) => c.color)).toEqual(['red', 'blue']);
+    expect(p2.hand.map((c) => c.color)).toEqual(['red', 'green']);
     expect(room.activeColor).toBe('red');
-    expect(topCard(room)?.id).toBe('dobby');
-    // All of P1's colored cards were blue/red/yellow and are now green.
-    expect(p1.hand.slice(0, 3).map((c) => c.color)).toEqual(['green', 'green', 'green']);
-    // P1 could not play anything: auto-drew exactly one card and passed back to P0.
-    expect(p1.hand.map((c) => c.id)).toEqual(['p1a', 'p1b', 'p1c', 'd-top']);
-    expect(room.deck.map((c) => c.id)).toEqual(['d-extra']);
-    expect(room.players[room.currentIndex].id).toBe(p0.id);
-    const animations = res.animations ?? [];
-    expect(animations.find((a) => a.type === 'dobbySnap')).toMatchObject({
-      targetId: p1.id,
+    expect(room.players[room.currentIndex].id).toBe(p1.id);
+    expect((res.animations ?? []).find((a) => a.type === 'dobbySnap')).toMatchObject({
+      actorId: p0.id,
       color: 'green',
-      coloredCardCount: 3,
-      changedCount: 3,
+      coloredCardCount: 2,
+      changedCount: 2,
     });
-    expect(animations.find((a) => a.type === 'autoDraw')).toMatchObject({ playerId: p1.id, count: 1 });
   });
 
-  it('makes the recolored cards playable when the chosen color matches the active color', () => {
+  it('makes the actor\'s remaining colored cards playable when the active color is chosen', () => {
     const room = lobby(2);
     startRound(room, room.hostId, NOW);
     controlled(room, NOW, {
       top: card('t', 'number', 'red', '5'),
       color: 'red',
       hands: [
-        [card('dobby', 'dobby', null), card('p0r', 'number', 'red', '8')],
-        [card('p1a', 'number', 'blue', '1'), card('p1b', 'number', 'yellow', '2')],
+        [card('dobby', 'dobby', null), card('b1', 'number', 'blue', '1'), card('y2', 'number', 'yellow', '2'), card('r3', 'number', 'red', '3'), card('w1', 'wild', null)],
+        [card('p1a', 'number', 'red', '1'), card('p1b', 'number', 'red', '2')],
       ],
       deck: deckOf(10, 'green'),
     });
@@ -829,39 +825,20 @@ describe('Dobby card', () => {
     expect(res.ok).toBe(true);
 
     expect(room.activeColor).toBe('red');
+    expect(topCard(room)?.id).toBe('dobby');
+    expect(p0.hand.map((c) => c.color)).toEqual(['red', 'red', 'red', null]);
+    // All three colored cards now match the unchanged active color and are playable.
+    expect(p0.hand.slice(0, 3).every((c) => isCardPlayable(c, topCard(room), room.activeColor))).toBe(true);
     expect(p1.hand.map((c) => c.color)).toEqual(['red', 'red']);
-    // Now P1's whole hand matches the active color, so P1 keeps the turn without drawing.
+    // P1 holds red cards, so P1 starts their turn normally without an auto-draw.
     expect(room.players[room.currentIndex].id).toBe(p1.id);
-    expect(p1.hand).toHaveLength(2);
     expect(room.deck).toHaveLength(10);
     const snap = (res.animations ?? []).find((a) => a.type === 'dobbySnap');
-    expect(snap).toMatchObject({ color: 'red', coloredCardCount: 2, changedCount: 2 });
+    expect(snap).toMatchObject({ actorId: p0.id, color: 'red', coloredCardCount: 3, changedCount: 2 });
     expect((res.animations ?? []).some((a) => a.type === 'autoDraw')).toBe(false);
   });
 
-  it('requires a valid target and color with three or more players', () => {
-    const room = lobby(3);
-    startRound(room, room.hostId, NOW);
-    controlled(room, NOW, {
-      top: card('t', 'number', 'red', '5'),
-      color: 'red',
-      hands: [
-        [card('dobby', 'dobby', null), card('p0r', 'number', 'red', '8')],
-        [card('p1a', 'number', 'red', '1')],
-        [card('p2a', 'number', 'red', '2')],
-      ],
-      deck: deckOf(10, 'red'),
-    });
-    const [p0, p1] = room.players;
-    expect(playCard(room, p0.id, 'dobby', { color: 'green' }, NOW).ok).toBe(false);
-    expect(playCard(room, p0.id, 'dobby', { targetId: p1.id }, NOW).ok).toBe(false);
-    expect(playCard(room, p0.id, 'dobby', { color: 'green', targetId: p0.id }, NOW).ok).toBe(false);
-    expect(playCard(room, p0.id, 'dobby', { color: 'green', targetId: 'yok' }, NOW).ok).toBe(false);
-    expect(p0.hand.map((c) => c.id)).toEqual(['dobby', 'p0r']);
-    expect(playCard(room, p0.id, 'dobby', { color: 'green', targetId: p1.id }, NOW).ok).toBe(true);
-  });
-
-  it('can be played as the last card to win after recoloring the target hand', () => {
+  it('can be played as the last card to win without touching the opponent hand', () => {
     const room = lobby(2);
     startRound(room, room.hostId, NOW);
     controlled(room, NOW, {
@@ -879,39 +856,45 @@ describe('Dobby card', () => {
     expect(room.phase).toBe('finished');
     expect(room.winnerId).toBe(p0.id);
     expect(room.players[0].score).toBe(1);
-    expect(p1.hand.map((c) => c.color)).toEqual(['yellow', 'yellow']);
+    expect(p1.hand.map((c) => c.color)).toEqual(['red', 'blue']);
+    expect(p0.hand).toHaveLength(0);
     expect(room.activeColor).toBe('red');
-    expect((res.animations ?? []).some((a) => a.type === 'dobbySnap')).toBe(true);
-    expect((res.animations ?? []).some((a) => a.type === 'win')).toBe(true);
+    const animations = res.animations ?? [];
+    expect(animations.find((a) => a.type === 'dobbySnap')).toMatchObject({
+      actorId: p0.id,
+      color: 'yellow',
+      coloredCardCount: 0,
+      changedCount: 0,
+    });
+    expect(animations.some((a) => a.type === 'win')).toBe(true);
   });
 
-  it('timeout auto-play uses Dobby, targets the opponent with the most colored cards and picks an off-color', () => {
-    const room = lobby(3);
+  it('timeout auto-play uses Dobby, picks the active color for the actor\'s hand and passes the turn', () => {
+    const room = lobby(2);
     startRound(room, room.hostId, NOW);
     controlled(room, NOW, {
       top: card('t', 'number', 'red', '5'),
       color: 'red',
       hands: [
         [card('dobby', 'dobby', null), card('p0b', 'number', 'blue', '1')],
-        [card('p1a', 'number', 'red', '1'), card('p1w', 'wild', null)],
-        [card('p2a', 'number', 'red', '2'), card('p2b', 'number', 'red', '3'), card('p2c', 'number', 'blue', '4'), card('p2d', 'number', 'yellow', '6')],
+        [card('p1a', 'number', 'red', '1'), card('p1b', 'number', 'red', '2')],
       ],
-      deck: deckOf(10, 'red'),
+      deck: deckOf(10, 'green'),
     });
-    const [p0, p1, p2] = room.players;
+    const [p0, p1] = room.players;
     const res = applyTimeout(room, NOW + 15_000);
     expect(res.ok).toBe(true);
 
-    // Only Dobby is playable; it targets P2 (4 colored cards) and chooses a color other than active red.
+    // Only Dobby is playable; the auto move picks the active color (red) for P0's own hand.
     expect(topCard(room)?.id).toBe('dobby');
     expect(room.activeColor).toBe('red');
-    expect(p2.hand.map((c) => c.color)).toEqual(['green', 'green', 'green', 'green']);
-    expect(p1.hand.map((c) => c.id)).toEqual(['p1a', 'p1w']);
     expect(p0.hand.map((c) => c.id)).toEqual(['p0b']);
-    expect(room.players[room.currentIndex].id).toBe(p1.id); // P1 holds a wild card and moves next
+    expect(p0.hand[0].color).toBe('red');
+    expect(p1.hand.map((c) => c.color)).toEqual(['red', 'red']);
+    expect(room.players[room.currentIndex].id).toBe(p1.id); // P1 has red cards and moves next
     const snap = (res.animations ?? []).find((a) => a.type === 'dobbySnap');
-    expect(snap).toMatchObject({ targetId: p2.id, color: 'green', coloredCardCount: 4, changedCount: 4 });
-    expect(room.lastMove).toMatchObject({ type: 'dobby', auto: true, color: 'green', targetId: p2.id });
+    expect(snap).toMatchObject({ actorId: p0.id, color: 'red', coloredCardCount: 1, changedCount: 1 });
+    expect(room.lastMove).toMatchObject({ type: 'dobby', auto: true, color: 'red' });
   });
 });
 

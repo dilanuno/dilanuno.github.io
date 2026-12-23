@@ -190,10 +190,8 @@ export type AnimationEvent =
       type: 'dobbySnap';
       actorId: string;
       actorName: string;
-      targetId: string;
-      targetName: string;
       color: CardColor;
-      /** Number of colored (number / action) cards in the target's hand that were affected. */
+      /** Number of colored (number / action) cards in the actor's hand that were affected. */
       coloredCardCount: number;
       /** How many of those cards actually changed color. */
       changedCount: number;

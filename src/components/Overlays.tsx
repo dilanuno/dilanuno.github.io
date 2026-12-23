@@ -343,7 +343,8 @@ function buildDobbyFlights(event: DobbyEvent): DobbyFlight[] {
   if (typeof window === 'undefined') return [];
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const target = seatCenter(event.targetId, { x: vw / 2, y: vh * 0.2 });
+  // The recolored cards fly from Dobby back to the actor's own hand/seat.
+  const target = seatCenter(event.actorId, { x: vw / 2, y: vh * 0.82 });
   const origin: Point = { x: vw / 2, y: vh * 0.52 };
   const width = vw < 640 ? 30 : 38;
   const height = width * 1.45;
@@ -514,13 +515,11 @@ export function DobbySnapOverlay({ event, onDone }: { event: DobbyEvent; onDone:
         <p>
           {hasCards ? (
             <>
-              <strong>{event.targetName}</strong> oyuncusunun <strong>{event.coloredCardCount} renkli kartı</strong> artık{' '}
+              Elindeki <strong>{event.coloredCardCount} renkli kart</strong> artık{' '}
               <b className="fx-dobby__color">{COLOR_NAMES[event.color]}</b> renk.
             </>
           ) : (
-            <>
-              <strong>{event.targetName}</strong> oyuncusunun elinde renkli kart yoktu.
-            </>
+            <>Elinde renkli kart yoktu.</>
           )}
         </p>
       </div>

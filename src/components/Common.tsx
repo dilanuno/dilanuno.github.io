@@ -121,7 +121,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
           <UnoCard card={SAMPLE_DOBBY} className="rules-sample__card" />
           <div>
             <strong>Dobby Kartı</strong>
-            <span>Parmak şıklatır, rakibin renkli kartlarını seçtiğin renge çevirir.</span>
+            <span>Parmak şıklatır, kendi renkli kartlarını seçtiğin renge çevirir.</span>
           </div>
         </div>
       </div>
