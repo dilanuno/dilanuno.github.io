@@ -19,7 +19,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 - **112 kartlık özel deste** — 4 renk klasik UNO kartları (0–9, Atla, Yön Değiştir, +2), 4 Joker, 4 +4, **2 Anahtar Kartı** ve **2 Hogwarts Kartı**.
 - **🔑 Anahtar Kartı & Sandık** — Sol alttaki sandık yalnızca Anahtar Kartı ile açılır. Kartı oynayan oyuncu +4 cezası verir, rengi seçer; sandıktan asa yükselir, büyü patlaması yaşanır ve **10 saniye boyunca tüm rakiplerin kartlarını görür**. Gösterge çubuğu ve geri sayım eşlik eder; süre bitince kartlar yeniden gizlenir. İkinci anahtar asayı yeniden uyandırır ve sandığı ilk açanın adı korunur.
 - **🏰 Hogwarts Kartı** — Rakibini (2 kişilikte otomatik) ve yeni rengi seçersin. Senin elindeki tüm kartlarla rakibin elindeki tüm kartlar **havada uçarak** yer değiştirir: büyü çemberi, dönen işaretler, ışık hüzmeleri, kart uçuşları ve merkezî patlama. Sıra normal yönde devam eder.
-- **Otomatik kart çekme** — Sıra sana geldiğinde elinde oynayabileceğin hiçbir kart yoksa (aktif renk, aynı sayı/sembol veya joker) desteden oynanabilir bir kart gelene kadar otomatik kart çekersin. Bu kural, iki kişilik oyunda ek tur aldığında da geçerlidir.
+- **Otomatik tek kart çekme** — Sıra sana geldiğinde oynayabileceğin hiçbir kart yoksa desteden otomatik olarak yalnızca **1 kart** çekersin; çekilen kart renge uygun olsa da olmasa da sıra bir sonraki oyuncuya geçer. Her oyuncunun turda tek hamlesi vardır: bir kart oynar ya da desteden 1 kart çekip pas geçer.
 - **15 saniyelik hamle barı** — Her oyuncunun hamlesi için 15 saniyelik renkli bir süre barı vardır. Süre dolarsa sistem otomatik hamle yapar: uygun bir kart oynar (öncelikle Atla/Yön, sonra eşleşen sayı, sonra ceza kartları), yoksa kart çekip pas geçer.
 - **2–4 kişilik online oda** — Oda kodu veya davet bağlantısıyla anında katılım. Puanlar yeni ellere taşınır, oda sahibi "Yeni El Başlat" ile rövanş başlatır.
 - **Kopmayan bağlantı** — Misafir oyuncu sayfayı yenilerse otomatik olarak aynı koltuğa ve aynı ele geri döner. Oda sahibi sekmesini kapatmadan önce tarayıcı uyarır.
@@ -55,8 +55,9 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 
 ### Ev kuralları (bu oyuna özel)
 
-- **Otomatik kart çekme:** Sıra sana geldiğinde elinde oynayabileceğin hiçbir kart yoksa (aktif renk, aynı sayı/sembol veya joker) desteden oynanabilir bir kart gelene kadar otomatik kart çekersin. Elinde joker veya eşleşen sayı/sembol varsa onu oynayabilirsin.
-- **İki kişilik ek turlar:** Atla, Yön Değiştir, +2, +4 ve Anahtar iki kişilik oyunda sırayı tekrar sana verir. Bu ek turda da oynayabileceğin kart yoksa otomatik kart çekilir; varsa doğrudan oynayabilirsin.
+- **Otomatik tek kart çekme:** Sıra sana geldiğinde oynayabileceğin hiçbir kart yoksa desteden otomatik olarak yalnızca **1 kart** çekilir. Çekilen kart aktif renge uygun gelse bile otomatik oynanmaz; sıra hemen bir sonraki oyuncuya geçer. Elinde oynanabilecek bir kart (aktif renk, aynı sayı/sembol veya joker) varsa kart çekilmez ve sıra sende kalır.
+- **Tek hamle hakkı:** Her oyuncu turunda ya bir kart oynar ya da "Kart Çek & Pas" ile desteden 1 kart çekip sırayı devreder. Otomatik çekme de yalnızca 1 kart çeker ve turu bitirir; renk gelene kadar peş peşe kart çekilmez.
+- **İki kişilik ek turlar:** Atla, Yön Değiştir, +2, +4 ve Anahtar iki kişilik oyunda sırayı tekrar sana verir. Bu ek turda oynayabileceğin kart yoksa otomatik olarak 1 kart çekip sırayı rakibe devredersin.
 - **Hogwarts'ı son kart olarak oynamak:** El değişimi yine yapılır. Rakibin eli sana geçtiği için elin boşalmaz ve oyun hemen bitmez; bu yüzden Hogwarts'ı son kartın yapmamaya çalış.
 - **Deste biterse:** En üstteki kart hariç atılan kartlar karıştırılıp yeni deste olur.
 - **Oyunun sahibi:** Oda, oda sahibinin sekmesi açık olduğu sürece yaşar. Oda sahibi çıkarsa oda kapanır; diğer oyuncular ana sayfaya döner.
@@ -105,7 +106,7 @@ src/
   App.tsx            # Oturum yaşam döngüsü, davet linki, bildirimler
   sound.ts           # Web Audio ses efektleri
 scripts/
-  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (41 kontrol)
+  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (45 kontrol)
   e2e-multi.mjs      # 4 kişilik + yeniden bağlanma testi (28 kontrol)
 ```
 
@@ -136,7 +137,7 @@ Bu testler gerçek Chrome'u başlatır, PeerJS bulut sinyalleşmesini kullanır 
 npm run dev
 
 # 2. terminal (Chrome varsayılan konumda değilse CHROME_PATH ayarla)
-npm run test:e2e          # 2 kişilik: anahtar, Hogwarts, otomatik çekme, süre aşımı, kazanma, mobil
+npm run test:e2e          # 2 kişilik: anahtar, Hogwarts, tek kart çekme, süre aşımı, kazanma, mobil
 npm run test:e2e:multi    # 4 kişilik: hedef seçimi, misafir hamlesi, sayfa yenileme, ayrılma
 ```
 

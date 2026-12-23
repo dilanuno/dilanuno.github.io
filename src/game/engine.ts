@@ -219,39 +219,39 @@ function hasPlayableCard(room: RoomState, player: Player): boolean {
 }
 
 /**
- * House rule: whenever a player has no playable card at the start of their turn,
- * they automatically draw cards until a playable card arrives (active color,
- * matching number/action symbol, or a wild card).
- */
-function refillUntilPlayable(room: RoomState, player: Player): number {
-  let drawn = 0;
-  while (!hasPlayableCard(room, player) && drawn < 100) {
-    const card = drawOne(room);
-    if (!card) break;
-    player.hand.push(card);
-    drawn += 1;
-  }
-  return drawn;
-}
-
-/**
- * Prepares the current player's turn: automatic draws while there is no playable
- * card, then a fresh 15 second deadline. This also runs when the same player keeps
- * the turn in a two-player game after an action card (Skip, Reverse, +2, +4, Key).
+ * Prepares the next active turn and sets a fresh 15 second deadline.
+ *
+ * House rule: if the player whose turn it is has no playable card, they
+ * automatically draw exactly ONE card and the turn passes to the next player,
+ * regardless of whether that drawn card matches. Every player gets one move per
+ * turn: play a card, or draw one card and pass. A player who already holds a
+ * playable card simply starts their turn normally. This also runs for the extra
+ * turn a player gets after an action card in a two-player game.
  */
 function beginTurn(room: RoomState, now: number, events: AnimationEvent[]): void {
-  const player = currentPlayer(room);
-  if (!player) return;
+  const total = room.players.length;
+  if (total === 0) return;
 
-  // If the player already holds a playable card (wild, matching number/symbol
-  // or a card of the active color), nothing is drawn. Otherwise draw until the
-  // first playable card appears.
-  const drawn = refillUntilPlayable(room, player);
-  room.turnDeadline = now + room.turnMs;
-  if (drawn > 0) {
+  // A guard against pathological states; normally at most one full round of
+  // players needs to auto-draw before someone holds a playable card.
+  for (let pass = 0; pass < 500; pass += 1) {
+    const player = currentPlayer(room);
+    if (!player) return;
+    if (hasPlayableCard(room, player)) {
+      room.turnDeadline = now + room.turnMs;
+      return;
+    }
+
+    const drawnCard = drawOne(room);
+    if (drawnCard) player.hand.push(drawnCard);
+
+    const next = nextPlayer(room, 1);
+    const nextName = next?.name ?? 'diğer oyuncu';
     addLog(
       room,
-      `${player.name} oynayabileceği bir kart kalmadı; oynanabilir bir kart gelene kadar ${drawn} kart çekti.`,
+      drawnCard
+        ? `${player.name} oynayabileceği kart bulamadı, desteden 1 kart çekti ve sıra ${nextName} oyuncusuna geçti.`
+        : `${player.name} oynayabileceği kart bulamadı ve sıra ${nextName} oyuncusuna geçti (deste bitti).`,
       'draw',
     );
     room.lastMove = {
@@ -259,7 +259,7 @@ function beginTurn(room: RoomState, now: number, events: AnimationEvent[]): void
       type: 'autoDraw',
       playerId: player.id,
       playerName: player.name,
-      label: `${drawn} kart`,
+      label: drawnCard ? '1 kart' : '0 kart',
     };
     events.push(
       emit(room, {
@@ -267,10 +267,15 @@ function beginTurn(room: RoomState, now: number, events: AnimationEvent[]): void
         type: 'autoDraw',
         playerId: player.id,
         playerName: player.name,
-        count: drawn,
+        count: drawnCard ? 1 : 0,
       }),
     );
+
+    // The single drawn card is never played automatically: the turn ends here.
+    room.currentIndex = mod(room.currentIndex + room.direction, total);
   }
+
+  room.turnDeadline = now + room.turnMs;
 }
 
 /** Starts the first round from the lobby or a rematch from the finished screen. */
@@ -314,11 +319,7 @@ export function startRound(room: RoomState, actorId: string, now: number = Date.
 
   room.currentIndex = (room.round - 1) % room.players.length;
   const starter = room.players[room.currentIndex];
-  addLog(
-    room,
-    `Yeni el başladı! İlk sıra ${starter.name}'da ve aktif renk ${COLOR_NAMES[room.activeColor]}.`,
-    'system',
-  );
+  addLog(room, `Yeni el başladı! Aktif renk ${COLOR_NAMES[room.activeColor]}.`, 'system');
   room.lastMove = {
     id: room.nextMoveId++,
     type: 'start',
@@ -327,6 +328,8 @@ export function startRound(room: RoomState, actorId: string, now: number = Date.
   };
 
   beginTurn(room, now, events);
+  const firstToMove = currentPlayer(room) ?? starter;
+  addLog(room, `İlk sıra ${firstToMove.name} oyuncusunda.`, 'system');
   return ok(events);
 }
 

@@ -746,7 +746,7 @@ export function GameScreen({
     if (move.type === 'draw') sfx.draw();
     else if (move.type === 'play') sfx.card(move.card?.type);
     else if (move.type === 'start') sfx.roundStart();
-    else if (move.type === 'autoDraw') sfx.draw();
+    // Auto-draw sounds are played from the animation event handler in App.
   }, [state.lastMove]);
 
   // Tell the key player when their 10 second sight ends.

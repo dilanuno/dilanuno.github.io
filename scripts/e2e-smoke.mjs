@@ -1,4 +1,4 @@
-import { chromium } from 'playwright-core';
+﻿import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -228,54 +228,67 @@ try {
   check('Host hand UI now shows 4 cards', (await host.locator('.hand-card').count()) === 4);
   await shot(host, '12-after-hogwarts.png');
 
-  console.log('6) Automatic color refill');
+  console.log('6) Automatic single-card draw and pass');
   await setScenario(host, {
     color: 'red',
     top: { id: 'top3', type: 'number', color: 'red', value: '6' },
     hands: [
       [
         { id: 'q0a', type: 'number', color: 'red', value: '9' },
-        { id: 'q0b', type: 'number', color: 'blue', value: '1' },
+        { id: 'q0b', type: 'number', color: 'red', value: '8' },
       ],
       [
         { id: 'q1a', type: 'number', color: 'yellow', value: '2' },
         { id: 'q1b', type: 'number', color: 'green', value: '3' },
       ],
     ],
-    // draw order is pop(): blue 4, green 6, red 7 (extra blue 9 stays at the bottom).
-    // None of the first two cards is playable on red 9, so the player draws until red 7.
+    // draw order is pop(): blue 4 is drawn by Ayşe, who has nothing playable on red 9.
+    // Only ONE card may be drawn, then the turn passes back to Dilan.
     deck: [
-      { id: 'd-extra', type: 'number', color: 'blue', value: '9' },
-      { id: 'd-red', type: 'number', color: 'red', value: '7' },
-      { id: 'd-green', type: 'number', color: 'green', value: '6' },
-      { id: 'd-blue', type: 'number', color: 'blue', value: '4' },
+      { id: 'q-extra', type: 'number', color: 'blue', value: '4' },
+      { id: 'q-extra2', type: 'number', color: 'yellow', value: '7' },
+      { id: 'q-top', type: 'number', color: 'blue', value: '4' },
     ],
-    logText: 'Renk gelene kadar otomatik kart çekme testi.',
+    logText: 'Tek kart çekme testi.',
   });
   await host.waitForTimeout(350);
   await host.locator('.hand-card[aria-label^="Kırmızı 9"]').click();
-  await host.waitForTimeout(600);
-  const afterRefill = await host.evaluate(() => {
+  await host.waitForTimeout(700);
+  const afterSingleDraw = await host.evaluate(() => {
     const room = window.__dilanRoom.room;
     return {
+      p0: room.players[0].hand.map((c) => c.id),
       p1: room.players[1].hand.map((c) => c.id),
-      logText: room.log.map((l) => l.text).join(' | '),
+      deck: room.deck.map((c) => c.id),
       currentIndex: room.currentIndex,
+      top: room.discard[room.discard.length - 1].id,
+      logText: room.log.map((l) => l.text).join(' | '),
     };
   });
   check(
-    'Opponent auto-drew until red arrived',
-    JSON.stringify(afterRefill.p1) === JSON.stringify(['q1a', 'q1b', 'd-blue', 'd-green', 'd-red']),
-    afterRefill.p1.join(','),
+    'Opponent auto-drew exactly one card',
+    JSON.stringify(afterSingleDraw.p1) === JSON.stringify(['q1a', 'q1b', 'q-top']),
+    afterSingleDraw.p1.join(','),
   );
   check(
-    'Auto draw is announced',
-    afterRefill.logText.includes('oynanabilir bir kart gelene kadar 3 kart çekti'),
-    afterRefill.logText,
+    'Deck lost only that single card',
+    JSON.stringify(afterSingleDraw.deck) === JSON.stringify(['q-extra', 'q-extra2']),
+    afterSingleDraw.deck.join(','),
   );
-  await shot(host, '13-auto-refill.png');
+  check(
+    'Turn passed back to Dilan after the single draw',
+    afterSingleDraw.currentIndex === 0 && afterSingleDraw.top === 'q0a',
+    JSON.stringify(afterSingleDraw),
+  );
+  check(
+    'Single automatic draw is logged with the pass',
+    afterSingleDraw.logText.includes('desteden 1 kart çekti ve sıra Dilan oyuncusuna geçti'),
+    afterSingleDraw.logText,
+  );
+  check('Dilan can move again right away', await host.locator('.turn-timer.is-mine').isVisible());
+  await shot(host, '13-auto-draw.png');
 
-  console.log('6b) Two-player continuation with no playable card → automatic draw');
+  console.log('6b) Two-player continuation: one automatic draw, then pass even if the card matches');
   await setScenario(host, {
     color: 'red',
     top: { id: 'topSkip', type: 'number', color: 'red', value: '5' },
@@ -289,39 +302,54 @@ try {
         { id: 's-p1b', type: 'number', color: 'blue', value: '2' },
       ],
     ],
-    // draw order is pop(): green 6 (not playable on red Skip), then red 3 (playable)
+    // draw order is pop(): red 3. It matches the Skip's red color, but it must NOT be
+    // played automatically: after the single draw the turn has to pass to Ayşe.
     deck: [
       { id: 's-extra', type: 'number', color: 'blue', value: '8' },
-      { id: 's-red3', type: 'number', color: 'red', value: '3' },
       { id: 's-green6', type: 'number', color: 'green', value: '6' },
+      { id: 's-red3', type: 'number', color: 'red', value: '3' },
     ],
-    logText: 'İki kişilik ek turda otomatik çekme testi.',
+    logText: 'İki kişilik ek turda tek kart çekme testi.',
   });
   await host.waitForTimeout(350);
   await host.locator('.hand-card[aria-label^="Kırmızı Atla"]').click();
-  await host.waitForTimeout(700);
+  await host.waitForTimeout(800);
   const afterSkip = await host.evaluate(() => {
     const room = window.__dilanRoom.room;
     return {
       p0: room.players[0].hand.map((c) => c.id),
       deck: room.deck.map((c) => c.id),
       currentIndex: room.currentIndex,
+      top: room.discard[room.discard.length - 1].id,
       logText: room.log.map((l) => l.text).join(' | '),
     };
   });
   check(
-    'Continuing player auto-draws until a playable card appears',
-    JSON.stringify(afterSkip.p0) === JSON.stringify(['s-blue1', 's-green6', 's-red3']) && afterSkip.currentIndex === 0,
+    'Continuing player auto-drew exactly one card',
+    JSON.stringify(afterSkip.p0) === JSON.stringify(['s-blue1', 's-red3']),
+    afterSkip.p0.join(','),
+  );
+  check(
+    'Matching drawn card is not played and the turn passes to Ayşe',
+    afterSkip.currentIndex === 1 && afterSkip.top === 's-red',
     JSON.stringify(afterSkip),
   );
-  check('Only the remaining unneeded card stays in the deck', JSON.stringify(afterSkip.deck) === JSON.stringify(['s-extra']));
   check(
-    'Automatic draw on continuation is logged',
-    afterSkip.logText.includes('oynanabilir bir kart gelene kadar 2 kart çekti'),
+    'The rest of the deck is untouched',
+    JSON.stringify(afterSkip.deck) === JSON.stringify(['s-extra', 's-green6']),
+    afterSkip.deck.join(','),
+  );
+  check(
+    'Pass after the automatic draw is logged',
+    afterSkip.logText.includes('desteden 1 kart çekti ve sıra Ayşe oyuncusuna geçti'),
     afterSkip.logText,
   );
-  check('The same player still has the turn', await host.locator('.turn-timer.is-mine').isVisible());
-  await shot(host, '13b-continuation-autodraw.png');
+  await guest.waitForFunction(() => document.querySelector('.turn-timer.is-mine') !== null, null, { timeout: 4000 });
+  check(
+    'Host no longer has the turn, guest does',
+    (await host.locator('.turn-timer.is-mine').count()) === 0 && (await guest.locator('.turn-timer.is-mine').isVisible()),
+  );
+  await shot(host, '13b-after-single-autodraw.png');
 
   console.log('7) 15 second timeout → automatic move');
   await setScenario(host, {

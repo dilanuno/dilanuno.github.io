@@ -72,7 +72,9 @@ export default function App() {
       } else if (event.type === 'autoDraw') {
         sfx.draw();
         notify(
-          `${event.playerName} oynayabileceği bir kart kalmadı; oynanabilir bir kart gelene kadar ${event.count} kart çekti.`,
+          `${event.playerName} oynayabileceği kart bulamadı; ${
+            event.count > 0 ? 'desteden 1 kart çekti' : 'deste bitti'
+          } ve sıra diğer oyuncuya geçti.`,
           'info',
         );
       }
