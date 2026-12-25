@@ -18,7 +18,7 @@ import {
   topCard,
 } from './engine';
 import { COLOR_HOUSES, HOUSES, isGodName, sanitizeProfile } from './constants';
-import { DECK_SIZE, createDeck, isWildCard } from './deck';
+import { DECK_SIZE, createDeck, groupPickerCards, isWildCard, sortPickerCards } from './deck';
 import type { ActionResult, Card, CardColor, CardType, PlayerProfile, RoomState } from './types';
 
 const NOW = 1_700_000_000_000;
@@ -97,6 +97,117 @@ describe('deck', () => {
     }
     expect(cards.filter((c) => isWildCard(c))).toHaveLength(15);
     expect(cards.filter((c) => c.type === 'voldemort' && c.color === null)).toHaveLength(1);
+  });
+});
+
+describe('secret picker ordering', () => {
+  const c = (id: string, type: CardType, color: CardColor | null, value?: string): Card => ({
+    id,
+    type,
+    color,
+    ...(value !== undefined ? { value } : {}),
+  });
+
+  const mixed: Card[] = [
+    c('voldemort', 'voldemort', null),
+    c('blue5', 'number', 'blue', '5'),
+    c('skipBlue', 'skip', 'blue'),
+    c('red1a', 'number', 'red', '1'),
+    c('wild4', 'wild4', null),
+    c('yellow5', 'number', 'yellow', '5'),
+    c('reverseYellow', 'reverse', 'yellow'),
+    c('red0', 'number', 'red', '0'),
+    c('hogwarts', 'hogwarts', null),
+    c('red5', 'number', 'red', '5'),
+    c('draw2Green', 'draw2', 'green'),
+    c('wild', 'wild', null),
+    c('green5', 'number', 'green', '5'),
+    c('skipRed', 'skip', 'red'),
+    c('dobby', 'dobby', null),
+    c('red1b', 'number', 'red', '1'),
+    c('reverseRed', 'reverse', 'red'),
+    c('key', 'key', null),
+    c('blue9', 'number', 'blue', '9'),
+    c('draw2Red', 'draw2', 'red'),
+  ];
+
+  it('sorts numbers 0→9 with colours side by side, then groups Skips, Reverses, +2s, Jokers and specials by kind', () => {
+    const before = mixed.map((card) => card.id);
+    const sorted = sortPickerCards(mixed);
+    expect(sorted.map((card) => card.id)).toEqual([
+      // numbers: 0, 1s, 5s (red, yellow, green, blue), 9
+      'red0',
+      'red1a',
+      'red1b',
+      'red5',
+      'yellow5',
+      'green5',
+      'blue5',
+      'blue9',
+      // every Skip together, then every Reverse, then every +2 (each in colour order)
+      'skipRed',
+      'skipBlue',
+      'reverseRed',
+      'reverseYellow',
+      'draw2Red',
+      'draw2Green',
+      // Jokers side by side, then special cards grouped by kind
+      'wild',
+      'wild4',
+      'key',
+      'hogwarts',
+      'dobby',
+      'voldemort',
+    ]);
+    // The original deck array is never mutated.
+    expect(mixed.map((card) => card.id)).toEqual(before);
+  });
+
+  it('splits the sorted list into titled sections and omits empty ones', () => {
+    const groups = groupPickerCards(mixed);
+    expect(groups.map((group) => ({ id: group.id, title: group.title, count: group.cards.length }))).toEqual([
+      { id: 'numbers', title: 'Sayılar', count: 8 },
+      { id: 'actions', title: 'Aksiyonlar', count: 6 },
+      { id: 'wilds', title: 'Jokerler', count: 2 },
+      { id: 'specials', title: 'Özel Kartlar', count: 4 },
+    ]);
+    expect(groups[1].cards.map((card) => card.id)).toEqual([
+      'skipRed',
+      'skipBlue',
+      'reverseRed',
+      'reverseYellow',
+      'draw2Red',
+      'draw2Green',
+    ]);
+    expect(groups[3].cards.map((card) => card.id)).toEqual(['key', 'hogwarts', 'dobby', 'voldemort']);
+
+    const onlyActions = groupPickerCards([c('s1', 'skip', 'red'), c('s2', 'skip', 'yellow')]);
+    expect(onlyActions.map((group) => group.title)).toEqual(['Aksiyonlar']);
+    expect(groupPickerCards([])).toEqual([]);
+  });
+
+  it('keeps identical cards stable and sorts a full shuffled 115-card deck without losing any card', () => {
+    const { cards } = createDeck(0);
+    const shuffled = [...cards].reverse();
+    const sorted = sortPickerCards(shuffled);
+    expect(sorted).toHaveLength(DECK_SIZE);
+    expect(new Set(sorted.map((card) => card.id)).size).toBe(DECK_SIZE);
+    // Two identical red 1s keep their relative order from the shuffled input
+    // (the input is reversed, so c2 comes before c1 there and stays first).
+    const redOnes = sorted.filter((card) => card.type === 'number' && card.color === 'red' && card.value === '1').map((card) => card.id);
+    expect(redOnes).toEqual(['c2', 'c1']);
+    // The last four cards are the special cards in their group order.
+    expect(sorted.slice(-7).map((card) => card.type)).toEqual(['key', 'key', 'hogwarts', 'hogwarts', 'dobby', 'dobby', 'voldemort']);
+    // All skip cards sit in one contiguous block right before the reverses.
+    const types = sorted.map((card) => card.type);
+    const firstSkip = types.indexOf('skip');
+    const lastSkip = types.lastIndexOf('skip');
+    expect(types.slice(firstSkip, lastSkip + 1).every((type) => type === 'skip')).toBe(true);
+    expect(types[lastSkip + 1]).toBe('reverse');
+    const firstReverse = types.indexOf('reverse');
+    const lastReverse = types.lastIndexOf('reverse');
+    expect(types.slice(firstReverse, lastReverse + 1).every((type) => type === 'reverse')).toBe(true);
+    expect(types[lastReverse + 1]).toBe('draw2');
   });
 });
 

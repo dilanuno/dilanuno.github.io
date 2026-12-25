@@ -5,7 +5,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 **Canlı site:** https://dilanuno.github.io/
 **GitHub deposu:** https://github.com/dilanuno/dilanuno.github.io
 
-[![Testler](https://img.shields.io/badge/testler-55%20test%20%2B%203%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
+[![Testler](https://img.shields.io/badge/testler-58%20test%20%2B%203%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6-646cff)](https://vite.dev/)
 [![WebRTC](https://img.shields.io/badge/online-PeerJS%20WebRTC-ff93b8)](https://peerjs.com/)
@@ -29,7 +29,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 - **2–4 kişilik online oda** — Oda kodu veya davet bağlantısıyla anında katılım. Puanlar yeni ellere taşınır, oda sahibi "Yeni El Başlat" ile rövanş başlatır.
 - **Kopmayan bağlantı** — Misafir oyuncu sayfayı yenilerse otomatik olarak aynı koltuğa ve aynı ele geri döner. Oda sahibi sekmesini kapatmadan önce tarayıcı uyarır.
 - **Ses, mobil uyum ve erişilebilirlik** — Web Audio ile sentezlenen kart/büyü sesleri (kapatılabilir), 360px'e kadar mobil düzen, klavye odakları, `aria` etiketleri ve `prefers-reduced-motion` desteği.
-- **✨ Gizli dokunuş** — Yalnızca adı tam **Mancho** olan oyuncunun kendi ekranında beliren küçük bir ✦ düğmesiyle açılan gizli kontroller vardır: destedeki istediği kartı seçip çekme, sırasındayken süreyi dondurma ve zamanı ×1/×2/×3 hızlandırma. Ayrıca **Kart Değiştir** sekmesiyle elindeki herhangi bir kartı destedeki istediği kartla **anında yer değiştirebilir**: bunun için sıra beklemez, sıra harcamaz; el ve deste sayıları, ıskarta, sıra, süre, oyun günlüğü ve son hamle hiç değişmez. Bu kontroller yalnızca Mancho'nun tarayıcısına gönderilir; rakiplerin ekranında, oyun günlüğünde, bildirimlerde ve süre barında hiçbir iz ya da anormallik görünmez. (Oda sahibi ya da misafir olması fark etmez.) Tek istisna: bir rakip Anahtar Kartı ile Mancho'nun elini gerçekten görüyorsa, kartların değiştiği fark edilmesin diye takas o 10 saniyelik süre boyunca bekletilir ve bunu yalnızca Mancho'nun paneli söyler.
+- **✨ Gizli dokunuş** — Yalnızca adı tam **Mancho** olan oyuncunun kendi ekranında beliren küçük bir ✦ düğmesiyle açılan gizli kontroller vardır: destedeki istediği kartı seçip çekme, sırasındayken süreyi dondurma ve zamanı ×1/×2/×3 hızlandırma. Ayrıca **Kart Değiştir** sekmesiyle elindeki herhangi bir kartı destedeki istediği kartla **anında yer değiştirebilir**: bunun için sıra beklemez, sıra harcamaz; el ve deste sayıları, ıskarta, sıra, süre, oyun günlüğü ve son hamle hiç değişmez. Gizli paneldeki kart listesi asla karışık gelmez: **Desteden Çek** ve **Kart Değiştir** sekmelerinde deste; sayılar 0→9 sırasıyla (aynı sayılar ve renkler yan yana), ardından tüm Atla kartları, tüm Yön Değiştir kartları, tüm +2'ler, tüm Jokerler ve özel kartlar (Anahtar, Hogwarts, Dobby, Voldemort) yan yana gelecek şekilde sıralanır ve **Sayılar / Aksiyonlar / Jokerler / Özel Kartlar** başlıklarıyla sayılarıyla birlikte gruplanır. Kart Değiştir'de elindeki kartlar da aynı düzende sıralanır. Bu kontroller yalnızca Mancho'nun tarayıcısına gönderilir; rakiplerin ekranında, oyun günlüğünde, bildirimlerde ve süre barında hiçbir iz ya da anormallik görünmez. (Oda sahibi ya da misafir olması fark etmez.) Tek istisna: bir rakip Anahtar Kartı ile Mancho'nun elini gerçekten görüyorsa, kartların değiştiği fark edilmesin diye takas o 10 saniyelik süre boyunca bekletilir ve bunu yalnızca Mancho'nun paneli söyler.
 
 | Anahtar Kartı & Sandık | Hogwarts Değişimi |
 | --- | --- |
@@ -110,7 +110,7 @@ src/
     constants.ts     # Renkler, haneler, süreler, oda kodu/token üretimi, gizli isim tetikleyicisi
     deck.ts          # 115 kartlık deste, etiketler, sıralama
     engine.ts        # Tüm oyun kuralları, otomatik hamle politikası, seçili kart çekme ve el↔deste takası
-    engine.test.ts   # 55 birim + simülasyon testi
+    engine.test.ts   # 58 birim + simülasyon testi
   net/session.ts     # PeerJS host/misafir oturumları, protokol, yeniden bağlanma, gizli süre kontrolleri
   components/
     Art.tsx          # Gökyüzü, şato, sandık, asa, anahtar, Hogwarts, Dobby; 4 hane arması, madalyonu, çerçevesi ve deseni
@@ -126,7 +126,7 @@ src/
 scripts/
   e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (76 kontrol)
   e2e-multi.mjs      # 4 kişilik + Dobby + yeniden bağlanma testi (34 kontrol)
-  e2e-godmode.mjs    # Gizli Mancho kontrolleri: host ve misafir varyantı, seçili çekme, dondurma, hızlandırma, el↔deste takası, rakip sızıntı kontrolü (61 kontrol)
+  e2e-godmode.mjs    # Gizli Mancho kontrolleri: host ve misafir varyantı, sıralı/gruplu kart seçici, seçili çekme, dondurma, hızlandırma, el↔deste takası, rakip sızıntı kontrolü (66 kontrol)
 ```
 
 ## 🚀 Yerelde çalıştırma
@@ -142,7 +142,7 @@ Ardından http://localhost:5173 adresini aç. İki farklı sekme veya farklı ta
 
 ```bash
 npm run typecheck   # TypeScript denetimi
-npm test            # 55 test: birim, kural ve tam oyun simülasyonu
+npm test            # 58 test: birim, kural ve tam oyun simülasyonu
 npm run build       # dist/ üretir (tsc + vite build)
 npm run preview     # üretilen statik siteyi önizler
 ```
@@ -158,7 +158,7 @@ npm run dev
 # 2. terminal (Chrome varsayılan konumda değilse CHROME_PATH ayarla)
 npm run test:e2e           # 2 kişilik: hane seçimi, detaylı hane süslemeli kartlar, anahtar, Hogwarts, Dobby, Voldemort/Avada Kedavra, kart uçuşları, tek kart çekme, süre aşımı, kazanma, mobil
 npm run test:e2e:multi     # 4 kişilik: Hogwarts hedef seçimi, Dobby, misafir hamlesi, sayfa yenileme, ayrılma
-npm run test:e2e:godmode   # Gizli Mancho kontrolleri: host/misafir varyantı, seçili kart çekme, el↔deste takası (sıra beklemeden), dondurma, hızlandırma, rakip ekranı sızıntı kontrolü
+npm run test:e2e:godmode   # Gizli Mancho kontrolleri: host/misafir varyantı, sıralı/gruplu kart seçici, seçili kart çekme, el↔deste takası (sıra beklemeden), dondurma, hızlandırma, rakip ekranı sızıntı kontrolü
 ```
 
 Windows dışında Chrome yolu farklıysa: `CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`.

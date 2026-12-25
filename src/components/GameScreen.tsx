@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -39,7 +40,7 @@ import {
   X,
 } from 'lucide-react';
 import { COLORS, COLOR_HEX, COLOR_NAMES, REVEAL_MS, TURN_MS } from '../game/constants';
-import { cardLabel, needsColorChoice, sortHand } from '../game/deck';
+import { cardLabel, groupPickerCards, needsColorChoice, sortHand, sortPickerCards } from '../game/deck';
 import { isCardPlayable } from '../game/engine';
 import type {
   ActionResult,
@@ -969,9 +970,13 @@ function GodControls({
   const [deckPick, setDeckPick] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const isMyTurn = state.phase === 'playing' && state.currentId === state.you;
-  // Shown in real deck order (top card last) so the picker reflects the engine.
+  // The secret picker is sorted for easy scanning (numbers 0→9, then all Skips,
+  // Reverses, +2s, Jokers and special cards grouped side by side). Selection is
+  // still by card id, so the real deck order never matters.
   const deck = state.godDeck ?? [];
+  const deckGroups = useMemo(() => groupPickerCards(deck), [deck]);
   const myHand = state.players.find((player) => player.id === state.you)?.hand ?? [];
+  const sortedHand = useMemo(() => sortPickerCards(myHand), [myHand]);
   const frozen = isMyTurn && state.godTime?.mode === 'frozen';
   const speed = isMyTurn && state.godTime?.mode === 'fast' ? state.godTime.speed : 1;
   const pickedHand = handPick && myHand.some((card) => card.id === handPick) ? handPick : null;
@@ -983,9 +988,15 @@ function GodControls({
     setError(null);
   };
 
+  const closePanel = () => {
+    setOpen(false);
+    setMode('draw');
+    resetPicks();
+  };
+
   const toggleOpen = () => {
-    if (open) resetPicks();
-    setOpen(!open);
+    if (open) closePanel();
+    else setOpen(true);
   };
 
   const switchMode = (next: 'draw' | 'swap') => {
@@ -1000,12 +1011,8 @@ function GodControls({
     setError(null);
     try {
       const result = await onGodDraw(cardId);
-      if (result.ok) {
-        setOpen(false);
-        resetPicks();
-      } else {
-        setError(result.error ?? 'Kart çekilemedi.');
-      }
+      if (result.ok) closePanel();
+      else setError(result.error ?? 'Kart çekilemedi.');
     } finally {
       setBusy(false);
     }
@@ -1138,19 +1145,27 @@ function GodControls({
                     : 'Sıra sende değil; kart çekmek için sıranı bekle.')}
               </p>
               <div className="god-deck-grid">
-                {deck.map((card) => (
-                  <button
-                    key={card.id}
-                    type="button"
-                    className="god-deck-card"
-                    data-card-id={card.id}
-                    onClick={() => void pickCard(card.id)}
-                    disabled={!isMyTurn || busy}
-                    aria-label={cardLabel(card)}
-                    title={cardLabel(card)}
-                  >
-                    <UnoCard card={card} style={{ '--cw': '50px' }} />
-                  </button>
+                {deckGroups.map((group) => (
+                  <Fragment key={group.id}>
+                    <div className="god-deck-heading" data-group={group.id}>
+                      <span>{group.title}</span>
+                      <em>{group.cards.length}</em>
+                    </div>
+                    {group.cards.map((card) => (
+                      <button
+                        key={card.id}
+                        type="button"
+                        className="god-deck-card"
+                        data-card-id={card.id}
+                        onClick={() => void pickCard(card.id)}
+                        disabled={!isMyTurn || busy}
+                        aria-label={cardLabel(card)}
+                        title={cardLabel(card)}
+                      >
+                        <UnoCard card={card} style={{ '--cw': '50px' }} />
+                      </button>
+                    ))}
+                  </Fragment>
                 ))}
               </div>
             </>
@@ -1159,7 +1174,7 @@ function GodControls({
               <p className="god-hint">Elindeki bir kartla destedeki bir kartı değiştir. Sıra beklemezsin.</p>
               <span className="god-section-label">Elindeki kart</span>
               <div className="god-hand-row">
-                {myHand.map((card) => (
+                {sortedHand.map((card) => (
                   <button
                     key={card.id}
                     type="button"
@@ -1177,20 +1192,28 @@ function GodControls({
               </div>
               <span className="god-section-label">Destedeki kart</span>
               <div className="god-deck-grid god-deck-grid--swap">
-                {deck.map((card) => (
-                  <button
-                    key={card.id}
-                    type="button"
-                    className={`god-deck-card god-deck-card--swap ${pickedDeck === card.id ? 'is-picked' : ''}`}
-                    data-card-id={card.id}
-                    onClick={() => clickDeckForSwap(card.id)}
-                    disabled={busy}
-                    aria-label={`Destedeki ${cardLabel(card)}`}
-                    aria-pressed={pickedDeck === card.id}
-                    title={cardLabel(card)}
-                  >
-                    <UnoCard card={card} style={{ '--cw': '50px' }} />
-                  </button>
+                {deckGroups.map((group) => (
+                  <Fragment key={group.id}>
+                    <div className="god-deck-heading" data-group={group.id}>
+                      <span>{group.title}</span>
+                      <em>{group.cards.length}</em>
+                    </div>
+                    {group.cards.map((card) => (
+                      <button
+                        key={card.id}
+                        type="button"
+                        className={`god-deck-card god-deck-card--swap ${pickedDeck === card.id ? 'is-picked' : ''}`}
+                        data-card-id={card.id}
+                        onClick={() => clickDeckForSwap(card.id)}
+                        disabled={busy}
+                        aria-label={`Destedeki ${cardLabel(card)}`}
+                        aria-pressed={pickedDeck === card.id}
+                        title={cardLabel(card)}
+                      >
+                        <UnoCard card={card} style={{ '--cw': '50px' }} />
+                      </button>
+                    ))}
+                  </Fragment>
                 ))}
               </div>
               <p className={`god-hint god-swap-status ${error ? 'is-error' : ''}`}>{error ?? swapStatus}</p>

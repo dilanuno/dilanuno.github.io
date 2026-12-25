@@ -3724,6 +3724,38 @@
   padding: 2px 3px 3px 1px;
 }
 
+.god-deck-heading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 3px;
+  padding: 3px 2px 4px;
+  border-bottom: 1px solid rgba(247, 212, 136, 0.16);
+  color: #f7d488;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.god-deck-heading:first-child {
+  margin-top: 0;
+}
+
+.god-deck-heading em {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(247, 212, 136, 0.1);
+  color: var(--faint);
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
 .god-deck-card {
   padding: 0;
   border: 0;

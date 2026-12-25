@@ -118,6 +118,81 @@ export function cardShortLabel(card: Card): string {
   }
 }
 
+const PICKER_TYPE_ORDER: Record<CardType, number> = {
+  number: 0,
+  skip: 1,
+  reverse: 2,
+  draw2: 3,
+  wild: 4,
+  wild4: 5,
+  key: 6,
+  hogwarts: 7,
+  dobby: 8,
+  voldemort: 9,
+};
+
+const PICKER_COLOR_ORDER: Record<CardColor, number> = { red: 0, yellow: 1, green: 2, blue: 3 };
+
+const pickerTypeRank = (card: Card): number => PICKER_TYPE_ORDER[card.type] ?? 99;
+const pickerColorRank = (card: Card): number => (card.color ? PICKER_COLOR_ORDER[card.color] ?? 9 : 9);
+
+/**
+ * Orders cards for the secret Mancho pickers so they are easy to scan:
+ *  - numbers in sequence 0 → 9, all copies of the same number side by side
+ *    (colours in red, yellow, green, blue order: e.g. all 0s, then all 1s…)
+ *  - every Skip card together, then every Reverse card, then every +2 card
+ *    (each in colour order)
+ *  - Jokers together, +4 Jokers together
+ *  - special cards grouped by kind: Anahtar, Hogwarts, Dobby, Voldemort
+ */
+export function sortPickerCards(cards: Card[]): Card[] {
+  return cards
+    .map((card, index) => ({ card, index }))
+    .sort((a, b) => {
+      const aNumber = a.card.type === 'number';
+      const bNumber = b.card.type === 'number';
+      if (aNumber && bNumber) {
+        const valueDiff = Number(a.card.value) - Number(b.card.value);
+        if (valueDiff !== 0) return valueDiff;
+      } else {
+        const typeDiff = pickerTypeRank(a.card) - pickerTypeRank(b.card);
+        if (typeDiff !== 0) return typeDiff;
+      }
+      const colorDiff = pickerColorRank(a.card) - pickerColorRank(b.card);
+      if (colorDiff !== 0) return colorDiff;
+      return a.index - b.index;
+    })
+    .map((entry) => entry.card);
+}
+
+export interface PickerGroup {
+  id: 'numbers' | 'actions' | 'wilds' | 'specials';
+  title: string;
+  cards: Card[];
+}
+
+/** Splits the sorted picker list into titled sections for the secret panel. */
+export function groupPickerCards(cards: Card[]): PickerGroup[] {
+  const sorted = sortPickerCards(cards);
+  const defs: { id: PickerGroup['id']; title: string; match: (card: Card) => boolean }[] = [
+    { id: 'numbers', title: 'Sayılar', match: (card) => card.type === 'number' },
+    {
+      id: 'actions',
+      title: 'Aksiyonlar',
+      match: (card) => card.type === 'skip' || card.type === 'reverse' || card.type === 'draw2',
+    },
+    { id: 'wilds', title: 'Jokerler', match: (card) => card.type === 'wild' || card.type === 'wild4' },
+    {
+      id: 'specials',
+      title: 'Özel Kartlar',
+      match: (card) => card.type === 'key' || card.type === 'hogwarts' || card.type === 'dobby' || card.type === 'voldemort',
+    },
+  ];
+  return defs
+    .map((def) => ({ id: def.id, title: def.title, cards: sorted.filter((card) => def.match(card)) }))
+    .filter((group) => group.cards.length > 0);
+}
+
 export function sortHand(hand: Card[]): Card[] {
   const order: Record<CardType, number> = {
     number: 0,

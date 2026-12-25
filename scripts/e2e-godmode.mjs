@@ -204,7 +204,11 @@ try {
   await host.locator('.god-toggle').click();
   await host.waitForSelector('.god-panel', { timeout: 3000 });
   const deckIds = await host.locator('.god-deck-card').evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
-  check('Secret panel lists every card in the real deck order', deckIds.join(',') === 'dk-green,dk-hogwarts,dk-wild4,dk-top', deckIds.join(','));
+  check(
+    'Secret panel lists every deck card sorted for picking (numbers first, then Joker, then specials)',
+    deckIds.join(',') === 'dk-green,dk-top,dk-wild4,dk-hogwarts',
+    deckIds.join(','),
+  );
   const panelOrnaments = await host.locator('.god-panel .card-house-ornament').count();
   check('Secret deck cards use the house-ornament card faces', panelOrnaments > 0, `${panelOrnaments}`);
   await host.waitForTimeout(200);
@@ -250,6 +254,121 @@ try {
     guestLogA,
   );
   check('Secret panel closes after a card is picked', (await host.locator('.god-panel').count()) === 0);
+
+  console.log('A2b) Deck picker is sorted and grouped for easy picking (in both tabs)');
+  await setScenario(host, {
+    color: 'red',
+    current: 0,
+    top: { id: 'topSort', type: 'number', color: 'red', value: '5' },
+    hands: [
+      [
+        { id: 'hm-voldemort', type: 'voldemort', color: null },
+        { id: 'hm-blue2', type: 'number', color: 'blue', value: '2' },
+        { id: 'hm-red7', type: 'number', color: 'red', value: '7' },
+        { id: 'hm-skip-green', type: 'skip', color: 'green' },
+        { id: 'hm-wild', type: 'wild', color: null },
+        { id: 'hm-red1', type: 'number', color: 'red', value: '1' },
+      ],
+      [{ id: 'hd-red', type: 'number', color: 'red', value: '9' }],
+    ],
+    deck: [
+      { id: 's-blue5', type: 'number', color: 'blue', value: '5' },
+      { id: 's-red5', type: 'number', color: 'red', value: '5' },
+      { id: 's-yellow5', type: 'number', color: 'yellow', value: '5' },
+      { id: 's-green5', type: 'number', color: 'green', value: '5' },
+      { id: 's-red0', type: 'number', color: 'red', value: '0' },
+      { id: 's-blue9', type: 'number', color: 'blue', value: '9' },
+      { id: 's-rev-yellow', type: 'reverse', color: 'yellow' },
+      { id: 's-skip-blue', type: 'skip', color: 'blue' },
+      { id: 's-rev-red', type: 'reverse', color: 'red' },
+      { id: 's-skip-red', type: 'skip', color: 'red' },
+      { id: 's-draw2-green', type: 'draw2', color: 'green' },
+      { id: 's-draw2-red', type: 'draw2', color: 'red' },
+      { id: 's-wild4', type: 'wild4', color: null },
+      { id: 's-voldemort', type: 'voldemort', color: null },
+      { id: 's-wild', type: 'wild', color: null },
+      { id: 's-dobby', type: 'dobby', color: null },
+      { id: 's-key', type: 'key', color: null },
+      { id: 's-hogwarts', type: 'hogwarts', color: null },
+    ],
+    logText: 'Mancho oyuncusunun sırası.',
+  });
+  await host.waitForTimeout(400);
+  if ((await host.locator('.god-panel').count()) === 0) {
+    await host.locator('.god-toggle').click();
+    await host.waitForSelector('.god-panel', { timeout: 3000 });
+  }
+  await host.getByRole('tab', { name: 'Desteden Çek' }).click();
+  await host.waitForSelector('.god-deck-grid:not(.god-deck-grid--swap)', { timeout: 3000 });
+  const readPicker = () =>
+    host.evaluate(() => ({
+      deck: [...document.querySelectorAll('.god-deck-grid .god-deck-card')].map((el) => el.getAttribute('data-card-id')),
+      headings: [...document.querySelectorAll('.god-deck-grid .god-deck-heading')].map((el) => ({
+        group: el.getAttribute('data-group'),
+        title: el.querySelector('span')?.textContent ?? '',
+        count: Number(el.querySelector('em')?.textContent ?? 0),
+      })),
+    }));
+  const expectedSorted = [
+    // numbers: 0, then all 5s side by side (red, yellow, green, blue), then 9
+    's-red0',
+    's-red5',
+    's-yellow5',
+    's-green5',
+    's-blue5',
+    's-blue9',
+    // every Skip together, then every Reverse, then every +2
+    's-skip-red',
+    's-skip-blue',
+    's-rev-red',
+    's-rev-yellow',
+    's-draw2-red',
+    's-draw2-green',
+    // Jokers side by side, then the special cards grouped by kind
+    's-wild',
+    's-wild4',
+    's-key',
+    's-hogwarts',
+    's-dobby',
+    's-voldemort',
+  ];
+  const expectedHeadings = [
+    { group: 'numbers', title: 'Sayılar', count: 6 },
+    { group: 'actions', title: 'Aksiyonlar', count: 6 },
+    { group: 'wilds', title: 'Jokerler', count: 2 },
+    { group: 'specials', title: 'Özel Kartlar', count: 4 },
+  ];
+  const drawPicker = await readPicker();
+  check(
+    'Draw tab sorts numbers 0→9, then all Skips, all Reverses, all +2s, Jokers and specials side by side',
+    drawPicker.deck.join(',') === expectedSorted.join(','),
+    drawPicker.deck.join(','),
+  );
+  check(
+    'Draw tab shows grouped section headings with counts (Sayılar, Aksiyonlar, Jokerler, Özel Kartlar)',
+    JSON.stringify(drawPicker.headings) === JSON.stringify(expectedHeadings),
+    JSON.stringify(drawPicker.headings),
+  );
+  const skipLabels = await host.locator('.god-deck-grid .god-deck-card[data-card-id="s-skip-red"], .god-deck-grid .god-deck-card[data-card-id="s-skip-blue"]').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+  check('Skip cards sit right next to each other', skipLabels.join(',') === 'Kırmızı Atla,Mavi Atla', skipLabels.join(','));
+  await shot(host, '31b-god-draw-sorted.png');
+  await host.getByRole('tab', { name: 'Kart Değiştir' }).click();
+  await host.waitForSelector('.god-hand-row', { timeout: 3000 });
+  const swapPicker = await readPicker();
+  const swapHandOrder = await host.locator('.god-hand-row .god-hand-card').evaluateAll((els) => els.map((el) => el.getAttribute('data-hand-card-id')));
+  check(
+    'Swap tab uses the exact same sorted, grouped deck list',
+    swapPicker.deck.join(',') === expectedSorted.join(',') && JSON.stringify(swapPicker.headings) === JSON.stringify(expectedHeadings),
+    JSON.stringify({ deck: swapPicker.deck, headings: swapPicker.headings }),
+  );
+  check(
+    "Swap tab's hand row is sorted the same way (numbers in order, then actions, Jokers, specials)",
+    swapHandOrder.join(',') === 'hm-red1,hm-blue2,hm-red7,hm-skip-green,hm-wild,hm-voldemort',
+    swapHandOrder.join(','),
+  );
+  await shot(host, '31c-god-swap-sorted.png');
+  await host.locator('.god-toggle').click();
+  await host.waitForSelector('.god-panel', { state: 'detached', timeout: 3000 });
 
   console.log('A3) A stuck Mancho waits for his pick instead of auto-drawing');
   await setScenario(host, {
@@ -819,7 +938,11 @@ try {
   await mancho.locator('.god-toggle').click();
   await mancho.waitForSelector('.god-panel', { timeout: 3000 });
   const deckIdsB = await mancho.locator('.god-deck-card').evaluateAll((els) => els.map((el) => el.getAttribute('data-card-id')));
-  check('Guest Mancho sees the real deck order (Voldemort included)', deckIdsB.join(',') === 'gd-green,gd-hogwarts,gd-voldemort,gd-top', deckIdsB.join(','));
+  check(
+    'Guest Mancho sees the whole deck sorted (numbers, Hogwarts, Voldemort at the end)',
+    deckIdsB.join(',') === 'gd-green,gd-top,gd-hogwarts,gd-voldemort',
+    deckIdsB.join(','),
+  );
   await mancho.waitForTimeout(200);
   await shot(mancho, '34-god-panel-guest.png');
   await mancho.locator('.god-deck-card[data-card-id="gd-voldemort"]').click();
