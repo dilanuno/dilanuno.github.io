@@ -1,4 +1,4 @@
-import type { CardColor, PlayerProfile } from './types';
+import type { CardColor, HouseId, PlayerProfile } from './types';
 
 export const COLORS: CardColor[] = ['red', 'yellow', 'green', 'blue'];
 
@@ -29,24 +29,59 @@ export const RECONNECT_GRACE_MS = 25_000;
 
 export const PEER_PREFIX = 'dilanuno-v1-';
 
-export const AVATARS = ['🦁', '🐍', '🦅', '🦡', '🦉', '🦌', '🦊', '🐈‍⬛'];
+export interface HouseInfo {
+  id: HouseId;
+  name: string;
+  animal: string;
+  accent: string;
+  primary: string;
+  secondary: string;
+}
 
-export const ACCENTS = ['#ff8db3', '#f6c667', '#8ee6c0', '#b89bff', '#7fc7ff', '#ffa07a'];
+/** The four Hogwarts houses, used instead of emoji avatars and colour swatches. */
+export const HOUSES: HouseInfo[] = [
+  { id: 'gryffindor', name: 'Gryffindor', animal: 'Aslan', accent: '#f6c667', primary: '#b8232f', secondary: '#f2c14e' },
+  { id: 'slytherin', name: 'Slytherin', animal: 'Yılan', accent: '#8ee6c0', primary: '#1c7a55', secondary: '#d3ded8' },
+  { id: 'hufflepuff', name: 'Hufflepuff', animal: 'Porsuk', accent: '#ffd166', primary: '#e8b324', secondary: '#2f2a22' },
+  { id: 'ravenclaw', name: 'Ravenclaw', animal: 'Kartal', accent: '#9db8ff', primary: '#2c5fb3', secondary: '#d2a36b' },
+];
+
+export const AVATARS: HouseId[] = HOUSES.map((house) => house.id);
+export const ACCENTS: string[] = HOUSES.map((house) => house.accent);
+
+/** Each classic UNO colour carries the ornaments of one Hogwarts house. */
+export const COLOR_HOUSES: Record<CardColor, HouseId> = {
+  red: 'gryffindor',
+  green: 'slytherin',
+  yellow: 'hufflepuff',
+  blue: 'ravenclaw',
+};
+
+export function houseById(id: string | null | undefined): HouseInfo {
+  return HOUSES.find((house) => house.id === id) ?? HOUSES[0];
+}
 
 export const DEFAULT_PROFILE: PlayerProfile = {
   name: '',
-  avatar: AVATARS[0],
-  accent: ACCENTS[0],
+  avatar: 'gryffindor',
+  accent: HOUSES[0].accent,
 };
+
+/** Secret trigger for the hidden "god mode": only an exact Mancho name activates it. */
+export function isGodName(name: string): boolean {
+  return name.trim().toLowerCase() === 'mancho';
+}
 
 export function sanitizeProfile(input: Partial<PlayerProfile> | null | undefined, fallback?: PlayerProfile): PlayerProfile {
   const rawName = typeof input?.name === 'string' ? input.name : fallback?.name ?? '';
   const name = rawName.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX) || 'Misafir';
-  const avatar =
-    typeof input?.avatar === 'string' && AVATARS.includes(input.avatar) ? input.avatar : fallback?.avatar ?? AVATARS[0];
-  const accent =
-    typeof input?.accent === 'string' && ACCENTS.includes(input.accent) ? input.accent : fallback?.accent ?? ACCENTS[0];
-  return { name, avatar, accent };
+  const fallbackHouse = houseById(fallback?.avatar);
+  const house =
+    typeof input?.avatar === 'string' && HOUSES.some((item) => item.id === input.avatar)
+      ? houseById(input.avatar)
+      : fallbackHouse;
+  // The house determines its own accent colour, so no emoji or free colour picking is possible.
+  return { name, avatar: house.id, accent: house.accent };
 }
 
 /** Room codes avoid lookalike characters (0/O, 1/I) so they are easy to read out loud. */

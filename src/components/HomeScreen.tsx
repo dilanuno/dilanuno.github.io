@@ -18,7 +18,7 @@ import {
   VolumeX,
   Wifi,
 } from 'lucide-react';
-import { ACCENTS, AVATARS, NAME_MAX, sanitizeProfile } from '../game/constants';
+import { HOUSES, NAME_MAX, houseById, sanitizeProfile } from '../game/constants';
 import type { Card, PlayerProfile } from '../game/types';
 import { HOME_FEATURES } from '../data/content';
 import { sfx } from '../sound';
@@ -27,6 +27,7 @@ import {
   ChestArt,
   Flourish,
   HeartIcon,
+  HouseCrest,
   KeyArt,
   MagicBackground,
   Stars,
@@ -45,12 +46,12 @@ function loadStoredProfile(): PlayerProfile {
     const raw = localStorage.getItem(PROFILE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PlayerProfile>;
-      return sanitizeProfile(parsed, { name: '', avatar: AVATARS[0], accent: ACCENTS[0] });
+      return sanitizeProfile(parsed, { name: '', avatar: HOUSES[0].id, accent: HOUSES[0].accent });
     }
   } catch {
     /* ignore */
   }
-  return { name: '', avatar: AVATARS[0], accent: ACCENTS[0] };
+  return { name: '', avatar: HOUSES[0].id, accent: HOUSES[0].accent };
 }
 
 export function saveStoredProfile(profile: PlayerProfile): void {
@@ -87,7 +88,6 @@ export function HomeScreen({
   const stored = useMemo(loadStoredProfile, []);
   const [name, setName] = useState(stored.name);
   const [avatar, setAvatar] = useState(stored.avatar);
-  const [accent, setAccent] = useState(stored.accent);
   const [joinOpen, setJoinOpen] = useState(Boolean(initialCode));
   const [code, setCode] = useState(cleanCode(initialCode));
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +111,10 @@ export function HomeScreen({
     return undefined;
   }, [joinOpen, code.length, name]);
 
-  const profile = (): PlayerProfile => ({ name: name.trim(), avatar, accent });
+  const profile = (): PlayerProfile => {
+    const house = houseById(avatar);
+    return { name: name.trim(), avatar: house.id, accent: house.accent };
+  };
 
   const validate = (): string | null => {
     if (name.trim().length < 2) return 'Büyücü adını yazmayı unutma (en az 2 harf).';
@@ -232,7 +235,7 @@ export function HomeScreen({
                     ? code.length === 6
                       ? 'Davet kodu hazır. Adını yaz ve arkadaşının masasına otur.'
                       : 'Arkadaşından aldığın 6 haneli oda kodunu gir.'
-                    : 'Önce kendine bir isim ve büyücü simgesi seç; gerisini büyü halleder.'}
+                    : 'Önce kendine bir isim ve Hogwarts haneni seç; gerisini büyü halleder.'}
                 </p>
               </div>
 
@@ -260,47 +263,33 @@ export function HomeScreen({
               </div>
 
               <div className="field">
-                <span className="field__label">Büyücü simgen</span>
-                <div className="avatar-picker" role="group" aria-label="Avatar seç">
-                  {AVATARS.map((item) => (
+                <span className="field__label">Hogwarts hanen</span>
+                <div className="house-picker" role="group" aria-label="Hogwarts haneni seç">
+                  {HOUSES.map((house) => (
                     <button
-                      key={item}
+                      key={house.id}
                       type="button"
-                      className={`avatar-choice ${avatar === item ? 'is-active' : ''}`}
-                      style={
-                        avatar === item
-                          ? { borderColor: accent, boxShadow: `0 0 0 3px ${accent}33, 0 0 22px ${accent}55` }
-                          : undefined
-                      }
+                      className={`house-option house-option--${house.id} ${avatar === house.id ? 'is-active' : ''}`}
                       onClick={() => {
-                        setAvatar(item);
+                        setAvatar(house.id);
                         sfx.click();
                       }}
-                      aria-pressed={avatar === item}
-                      aria-label={`Avatar ${item}`}
+                      aria-pressed={avatar === house.id}
+                      aria-label={`${house.name} hanesi`}
                       disabled={busy !== null}
                     >
-                      {item}
+                      <span className="house-option__crest">
+                        <HouseCrest house={house.id} />
+                      </span>
+                      <span className="house-option__text">
+                        <strong>{house.name}</strong>
+                        <small>{house.animal}</small>
+                      </span>
+                      <span className="house-option__shine" aria-hidden="true" />
                     </button>
                   ))}
                 </div>
-                <div className="accent-picker" role="group" aria-label="Renk seç">
-                  {ACCENTS.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      className={`accent-choice ${accent === color ? 'is-active' : ''}`}
-                      style={{ background: color }}
-                      onClick={() => {
-                        setAccent(color);
-                        sfx.click();
-                      }}
-                      aria-pressed={accent === color}
-                      aria-label={`Vurgu rengi ${color}`}
-                      disabled={busy !== null}
-                    />
-                  ))}
-                </div>
+                <span className="field__hint">Seçtiğin hane, masadaki armajını ve rengini belirler.</span>
               </div>
 
               {joinOpen && (

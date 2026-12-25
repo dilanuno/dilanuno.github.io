@@ -79,6 +79,31 @@ try {
   await host.waitForTimeout(1800);
   check('Home hero visible', await host.locator('.hero__title').isVisible());
   check('Sample card backs show DİLAN', (await host.locator('.showcase-card--back .card-back__name').innerText()) === 'DİLAN');
+  const houseOptions = host.locator('.house-option');
+  const houseNames = (await houseOptions.allInnerTexts()).map((text) => text.replace(/\s+/g, ' ').trim());
+  check(
+    'Home offers the four Hogwarts houses with crests instead of emoji/colour pickers',
+    (await houseOptions.count()) === 4 &&
+      (await host.locator('.house-option .house-crest').count()) === 4 &&
+      houseNames.join('|').includes('Gryffindor') &&
+      houseNames.join('|').includes('Slytherin') &&
+      houseNames.join('|').includes('Hufflepuff') &&
+      houseNames.join('|').includes('Ravenclaw') &&
+      (await host.locator('.avatar-choice, .accent-choice, .avatar-picker, .accent-picker').count()) === 0,
+    houseNames.join(' | '),
+  );
+  check('Gryffindor is the default active house', (await houseOptions.nth(0).getAttribute('class')).includes('is-active') && (await houseOptions.nth(0).getAttribute('aria-pressed')) === 'true');
+  await houseOptions.nth(2).click();
+  await host.waitForTimeout(250);
+  check(
+    'Clicking a house selects it and lights it up',
+    (await houseOptions.nth(2).getAttribute('aria-pressed')) === 'true' &&
+      (await host.locator('.house-option--hufflepuff .house-option__crest .house-crest').count()) === 1,
+  );
+  await shot(host, '01c-house-picker.png');
+  await houseOptions.nth(0).click();
+  await host.waitForTimeout(200);
+  check('Switching back to Gryffindor works', (await houseOptions.nth(0).getAttribute('aria-pressed')) === 'true');
   await shot(host, '01-home-top.png');
   await shot(host, '01-home-full.png', true);
 
@@ -89,6 +114,11 @@ try {
   await host.waitForTimeout(500);
   const code = (await host.locator('.room-code').innerText()).replace(/\s+/g, '');
   check('Room code has 6 characters', /^[A-Z0-9]{6}$/.test(code), code);
+  const hostProfile = await host.evaluate(() => {
+    const p = window.__dilanRoom.room.players[0];
+    return { avatar: p.avatar, accent: p.accent };
+  });
+  check('Host profile stores the chosen house id and its accent', hostProfile.avatar === 'gryffindor' && hostProfile.accent === '#f6c667', JSON.stringify(hostProfile));
   await shot(host, '02-lobby-host.png', true);
 
   guestContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'tr-TR' });
@@ -99,6 +129,8 @@ try {
   await guest.waitForTimeout(700);
   check('Invite code prefilled', (await guest.inputValue('#room-code')) === code);
   await guest.fill('#player-name', 'Ayşe');
+  await guest.locator('.house-option').nth(2).click(); // Hufflepuff
+  await guest.waitForTimeout(200);
   await shot(guest, '02b-join-form.png');
   await guest.locator('.setup-panel button[type="submit"]').click();
   await guest.waitForSelector('.lobby-invite', { timeout: 30000 });
@@ -106,6 +138,11 @@ try {
     timeout: 15000,
   });
   check('Host sees 2 players in lobby', (await host.locator('.player-slot--filled').count()) === 2);
+  const guestProfile = await host.evaluate(() => {
+    const p = window.__dilanRoom.room.players[1];
+    return { avatar: p.avatar, accent: p.accent, god: 'god' in p };
+  });
+  check('Guest joined with the Hufflepuff house and is not marked as god', guestProfile.avatar === 'hufflepuff' && guestProfile.accent === '#ffd166' && guestProfile.god === false, JSON.stringify(guestProfile));
   await guest.waitForTimeout(400);
   await shot(guest, '03-lobby-guest.png', true);
 
@@ -156,6 +193,16 @@ try {
     logText: 'Dilan\'ın sırası. Anahtar Kartı elinde!',
   });
   await host.waitForTimeout(350);
+  const houseOrnaments = {
+    red: await host.locator('.hand-card .card-face__inner--gryffindor .card-house-ornament--tr').count(),
+    blue: await host.locator('.hand-card .card-face__inner--ravenclaw .card-house-ornament--tr').count(),
+    patterns: await host.locator('.hand-card .card-house-pattern').count(),
+  };
+  check(
+    'Coloured UNO cards carry their Hogwarts house ornaments (red=Gryffindor, blue=Ravenclaw)',
+    houseOrnaments.red === 1 && houseOrnaments.blue === 1 && houseOrnaments.patterns >= 2,
+    JSON.stringify(houseOrnaments),
+  );
   const keyCard = host.locator('.hand-card[aria-label^="Anahtar Kartı"]');
   check('Key card is visible in hand', (await keyCard.count()) === 1);
   await keyCard.click();

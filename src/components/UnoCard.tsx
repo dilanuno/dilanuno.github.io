@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { COLOR_HOUSES } from '../game/constants';
 import type { Card } from '../game/types';
-import { DobbyArt, HogwartsScene, KeyArt, VoldemortArt } from './Art';
+import { DobbyArt, HogwartsScene, HouseCrest, KeyArt, VoldemortArt } from './Art';
 
 export function SkipGlyph({ className = '' }: { className?: string }) {
   return (
@@ -160,10 +161,14 @@ function Corner({ card, position, dark = false }: { card: Card; position: 'tl' |
 
 function ColorCardFace({ card }: { card: Card }) {
   const isNumber = card.type === 'number';
+  const house = COLOR_HOUSES[card.color ?? 'red'];
   return (
     <>
-      <div className="card-face__inner">
+      <div className={`card-face__inner card-face__inner--${house}`}>
+        <div className={`card-house-pattern card-house-pattern--${house}`} />
         <div className="card-face__sheen" />
+        <HouseCrest house={house} className="card-house-ornament card-house-ornament--tr" />
+        <HouseCrest house={house} className="card-house-ornament card-house-ornament--bl" />
         <Corner card={card} position="tl" />
         <Corner card={card} position="br" />
         <div className="card-oval">

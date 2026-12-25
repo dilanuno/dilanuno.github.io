@@ -17,10 +17,11 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { Card } from '../game/types';
+import { HOUSES } from '../game/constants';
+import type { Card, HouseId } from '../game/types';
 import { RULE_SECTIONS } from '../data/content';
 import type { RuleSection } from '../data/content';
-import { Flourish } from './Art';
+import { Flourish, HouseCrest } from './Art';
 import { UnoCard } from './UnoCard';
 
 export interface ToastItem {
@@ -245,6 +246,7 @@ export function AvatarBubble({
   ring?: boolean;
   className?: string;
 }) {
+  const isHouse = HOUSES.some((house) => house.id === avatar);
   return (
     <span
       className={`avatar-bubble ${ring ? 'avatar-bubble--ring' : ''} ${className}`}
@@ -252,13 +254,13 @@ export function AvatarBubble({
         width: size,
         height: size,
         fontSize: size * 0.5,
-        background: `radial-gradient(circle at 32% 24%, ${accent}55, ${accent}22 55%, rgba(12,7,25,.85) 100%)`,
-        borderColor: ring ? `${accent}aa` : undefined,
+        background: `radial-gradient(circle at 32% 24%, ${accent}44, ${accent}14 55%, rgba(10,6,20,.9) 100%)`,
+        borderColor: ring ? `${accent}cc` : undefined,
         boxShadow: ring ? `0 0 0 2px rgba(10,6,20,.65), 0 0 18px ${accent}33` : undefined,
       }}
       aria-hidden="true"
     >
-      {avatar}
+      {isHouse ? <HouseCrest house={avatar as HouseId} className="avatar-bubble__crest" /> : avatar}
     </span>
   );
 }

@@ -162,7 +162,7 @@ export default function App() {
     setResuming(true);
     joinRoom(
       stored.code,
-      { name: 'Misafir', avatar: '🦉', accent: '#f6c667' },
+      { name: 'Misafir', avatar: 'hufflepuff', accent: '#ffd166' },
       callbacks,
       { token: stored.token },
     )
@@ -274,6 +274,24 @@ export default function App() {
     return session.startGame();
   };
 
+  const handleGodDraw = async (cardId: string) => {
+    const session = sessionRef.current;
+    if (!session) return { ok: false, error: 'Oda bulunamadı.' };
+    return session.godDraw(cardId);
+  };
+
+  const handleGodFreeze = async (freeze: boolean) => {
+    const session = sessionRef.current;
+    if (!session) return { ok: false, error: 'Oda bulunamadı.' };
+    return session.godFreeze(freeze);
+  };
+
+  const handleGodSpeed = async (speed: 1 | 2 | 3) => {
+    const session = sessionRef.current;
+    if (!session) return { ok: false, error: 'Oda bulunamadı.' };
+    return session.godSpeed(speed);
+  };
+
   const handleLeave = () => {
     const session = sessionRef.current;
     sessionRef.current = null;
@@ -352,6 +370,9 @@ export default function App() {
         onPlay={handlePlay}
         onDraw={handleDraw}
         onRestart={handleRestart}
+        onGodDraw={handleGodDraw}
+        onGodFreeze={handleGodFreeze}
+        onGodSpeed={handleGodSpeed}
         notify={notify}
         reconnecting={status === 'reconnecting'}
       />

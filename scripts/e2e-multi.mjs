@@ -24,14 +24,13 @@ const shot = async (page, name, fullPage = false) => {
   console.log(`  📸 ${name}`);
 };
 
-async function joinAs(context, label, name, code, avatarIndex) {
+async function joinAs(context, label, name, code, houseIndex) {
   const page = await context.newPage();
   watch(page, label);
   await page.goto(`${BASE}/?oda=${code}`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#player-name', { timeout: 15000 });
   await page.fill('#player-name', name);
-  await page.locator('.avatar-choice').nth(avatarIndex).click();
-  await page.locator('.accent-choice').nth(avatarIndex).click();
+  await page.locator('.house-option').nth(houseIndex).click();
   await page.locator('.setup-panel button[type="submit"]').click();
   await page.waitForSelector('.lobby-invite', { timeout: 30000 });
   return page;

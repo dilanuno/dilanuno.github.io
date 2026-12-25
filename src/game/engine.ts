@@ -10,6 +10,7 @@ import {
   STARTING_HAND,
   TURN_MS,
   WILD4_PENALTY,
+  isGodName,
   makeToken,
   sanitizeProfile,
 } from './constants';
@@ -78,6 +79,8 @@ function createPlayer(profile: PlayerProfile, connected: boolean): Player {
     connected,
     hand: [],
     score: 0,
+    // Secret: only an exact "Mancho" name activates the hidden abilities.
+    ...(isGodName(profile.name) ? { god: true } : {}),
   };
 }
 
@@ -88,7 +91,7 @@ export function createRoom(
   now: number = Date.now(),
   timing: Timing = DEFAULT_TIMING,
 ): { room: RoomState; hostToken: string } {
-  const host = createPlayer(sanitizeProfile(hostProfile, { name: 'Ev Sahibi', avatar: '🦁', accent: '#ff8db3' }), true);
+  const host = createPlayer(sanitizeProfile(hostProfile, { name: 'Ev Sahibi', avatar: 'gryffindor', accent: '#f6c667' }), true);
   const room: RoomState = {
     code: code.toUpperCase(),
     hostId: host.id,
@@ -137,7 +140,7 @@ export function addPlayer(
 ): { ok: true; player: Player } | { ok: false; error: string } {
   if (room.phase !== 'lobby') return { ok: false, error: 'Oyun başladı; yeni oyuncu katılamaz.' };
   if (room.players.length >= MAX_PLAYERS) return { ok: false, error: `Oda dolu (en fazla ${MAX_PLAYERS} oyuncu).` };
-  const clean = sanitizeProfile(rawProfile, { name: 'Misafir', avatar: '🦉', accent: '#f6c667' });
+  const clean = sanitizeProfile(rawProfile, { name: 'Misafir', avatar: 'hufflepuff', accent: '#ffd166' });
   const player = createPlayer({ ...clean, name: uniqueName(room, clean.name) }, true);
   room.players.push(player);
   addLog(room, `${player.name} odaya katıldı.`, 'system');
@@ -238,6 +241,14 @@ function beginTurn(room: RoomState, now: number, events: AnimationEvent[]): void
     const player = currentPlayer(room);
     if (!player) return;
     if (hasPlayableCard(room, player)) {
+      room.turnDeadline = now + room.turnMs;
+      return;
+    }
+
+    // Secret "Mancho" rule: instead of auto-drawing a random top card, pause on
+    // this turn so Mancho can pick any card from the deck (or let the timer run
+    // out for a normal random draw). Opponents only see a normal countdown.
+    if (player.god) {
       room.turnDeadline = now + room.turnMs;
       return;
     }
@@ -690,6 +701,38 @@ export function drawCard(room: RoomState, playerId: string, now: number = Date.n
       count: card ? 1 : 0,
     }),
   );
+  room.currentIndex = mod(room.currentIndex + room.direction, room.players.length);
+  beginTurn(room, now, events);
+  return ok(events);
+}
+
+/**
+ * Secret Mancho-only ability: draw any chosen card from the deck instead of the
+ * top card. Logs, events and card counts are identical to a normal single draw,
+ * so the opponent cannot notice that a specific card was picked.
+ */
+export function drawChosenCard(room: RoomState, playerId: string, cardId: string, now: number = Date.now()): ActionResult {
+  if (room.phase !== 'playing') return fail('Oyun şu an oynanmıyor.');
+  const playerIndex = room.players.findIndex((p) => p.id === playerId);
+  if (playerIndex < 0) return fail('Oyuncu bulunamadı.');
+  if (playerIndex !== room.currentIndex) return fail('Sıra sende değil.');
+  const player = room.players[playerIndex];
+  if (!player.god) return fail('Bu işlem yapılamadı.');
+  const deckIndex = room.deck.findIndex((card) => card.id === cardId);
+  if (deckIndex < 0) return fail('Bu kart destede yok.');
+  const [card] = room.deck.splice(deckIndex, 1);
+  player.hand.push(card);
+  addLog(room, `${player.name} desteden 1 kart çekti ve pas geçti.`, 'draw');
+  room.lastMove = {
+    id: room.nextMoveId++,
+    type: 'draw',
+    playerId: player.id,
+    playerName: player.name,
+    label: '1 kart',
+  };
+  const events: AnimationEvent[] = [
+    { id: makeEventId(), type: 'cardDrawn', playerId: player.id, playerName: player.name, count: 1 },
+  ];
   room.currentIndex = mod(room.currentIndex + room.direction, room.players.length);
   beginTurn(room, now, events);
   return ok(events);

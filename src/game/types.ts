@@ -27,12 +27,16 @@ export interface PlayerProfile {
   accent: string;
 }
 
+export type HouseId = 'gryffindor' | 'slytherin' | 'hufflepuff' | 'ravenclaw';
+
 export interface Player extends PlayerProfile {
   id: string;
   token: string;
   connected: boolean;
   hand: Card[];
   score: number;
+  /** Host-side secret flag: only an exact "Mancho" player gets it. Never sent in PublicState. */
+  god?: boolean;
 }
 
 export interface ChestState {
@@ -151,6 +155,18 @@ export interface PublicState {
   log: LogEntry[];
   lastMove: LastMove | null;
   serverNow: number;
+  /** Secret extras are only attached for the "Mancho" player; absent for everyone else. */
+  godMode?: boolean;
+  godDeck?: Card[];
+  godTime?: GodTimeView;
+}
+
+export interface GodTimeView {
+  mode: 'normal' | 'frozen' | 'fast';
+  speed: number;
+  frozenRemainingMs: number;
+  fastRemainingMs: number;
+  fastStartedAt: number;
 }
 
 export type AnimationEvent =

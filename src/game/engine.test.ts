@@ -6,6 +6,7 @@ import {
   clearExpiredReveal,
   createRoom,
   drawCard,
+  drawChosenCard,
   getPublicState,
   hasActiveColor,
   isCardPlayable,
@@ -15,16 +16,17 @@ import {
   startRound,
   topCard,
 } from './engine';
+import { COLOR_HOUSES, HOUSES, isGodName, sanitizeProfile } from './constants';
 import { DECK_SIZE, createDeck, isWildCard } from './deck';
 import type { ActionResult, Card, CardColor, CardType, PlayerProfile, RoomState } from './types';
 
 const NOW = 1_700_000_000_000;
 
 const profiles: PlayerProfile[] = [
-  { name: 'Dilan', avatar: '🦁', accent: '#ff8db3' },
-  { name: 'Ayşe', avatar: '🦉', accent: '#f6c667' },
-  { name: 'Mehmet', avatar: '🐍', accent: '#8ee6c0' },
-  { name: 'Zeynep', avatar: '🦌', accent: '#b89bff' },
+  { name: 'Dilan', avatar: 'gryffindor', accent: '#f6c667' },
+  { name: 'Ayşe', avatar: 'hufflepuff', accent: '#ffd166' },
+  { name: 'Mehmet', avatar: 'slytherin', accent: '#8ee6c0' },
+  { name: 'Zeynep', avatar: 'ravenclaw', accent: '#9db8ff' },
 ];
 
 function card(id: string, type: CardType, color: CardColor | null, value?: string): Card {
@@ -116,7 +118,8 @@ describe('lobby', () => {
     expect(third.ok).toBe(true);
     if (third.ok) {
       expect(third.player.name).toBe('Dilan (2)');
-      expect(third.player.avatar).toBe('🦉');
+      expect(third.player.avatar).toBe('hufflepuff');
+      expect(third.player.accent).toBe('#ffd166');
     }
   });
 
@@ -1250,6 +1253,141 @@ describe('card flight animation events', () => {
     const animations = res.animations ?? [];
     expect(animations.some((a) => a.type === 'cardPlayed')).toBe(false);
     expect(animations.some((a) => a.type === 'hogwartsSwap')).toBe(true);
+  });
+});
+
+describe('Hogwarts houses and the hidden name trigger', () => {
+  it('sanitizes any profile into a valid house and always derives its accent from the house', () => {
+    expect(sanitizeProfile({ name: '  Dilan  ', avatar: 'ravenclaw', accent: 'pink' })).toEqual({
+      name: 'Dilan',
+      avatar: 'ravenclaw',
+      accent: '#9db8ff',
+    });
+    expect(
+      sanitizeProfile({ name: 'Eski', avatar: '🦉', accent: '#fff' }, { name: '', avatar: 'hufflepuff', accent: '#000' }),
+    ).toEqual({ name: 'Eski', avatar: 'hufflepuff', accent: '#ffd166' });
+    expect(sanitizeProfile(null, { name: 'Yedek', avatar: 'slytherin', accent: '#000' })).toEqual({
+      name: 'Yedek',
+      avatar: 'slytherin',
+      accent: '#8ee6c0',
+    });
+    expect(sanitizeProfile({ name: '   ' }).name).toBe('Misafir');
+  });
+
+  it('maps the four classic UNO colours to the matching Hogwarts houses', () => {
+    expect(COLOR_HOUSES).toEqual({ red: 'gryffindor', green: 'slytherin', yellow: 'hufflepuff', blue: 'ravenclaw' });
+    expect(HOUSES.map((house) => house.id)).toEqual(['gryffindor', 'slytherin', 'hufflepuff', 'ravenclaw']);
+  });
+
+  it('activates only for a trimmed, case-insensitive exact "Mancho"', () => {
+    expect(isGodName('Mancho')).toBe(true);
+    expect(isGodName('  mancho ')).toBe(true);
+    expect(isGodName('MANCHO')).toBe(true);
+    expect(isGodName('Mancho (2)')).toBe(false);
+    expect(isGodName('Manchoo')).toBe(false);
+    expect(isGodName('Man')).toBe(false);
+    expect(isGodName('')).toBe(false);
+  });
+});
+
+describe('hidden "Mancho" god mode', () => {
+  it('marks only an exact Mancho player as god and keeps that flag out of public snapshots', () => {
+    const { room } = createRoom('ABC123', profiles[0], NOW);
+    addPlayer(room, { name: 'Mancho', avatar: 'slytherin', accent: '#8ee6c0' }, NOW);
+    addPlayer(room, { name: 'MANCHO', avatar: 'hufflepuff', accent: '#ffd166' }, NOW); // duplicate -> "MANCHO (2)"
+    expect(room.players[0].god).toBeUndefined();
+    expect(room.players[1].god).toBe(true);
+    expect(room.players[2].name).toBe('MANCHO (2)');
+    expect(room.players[2].god).toBeUndefined();
+    for (const viewer of room.players) {
+      const view = getPublicState(room, viewer.id, NOW);
+      expect(view.godMode).toBeUndefined();
+      expect(view.godDeck).toBeUndefined();
+      expect(view.godTime).toBeUndefined();
+      expect(JSON.stringify(view)).not.toContain('"god"');
+    }
+  });
+
+  it('lets Mancho draw any chosen card from the deck with the same log and turn pass as a normal draw', () => {
+    const { room } = createRoom('ABC123', { name: 'Mancho', avatar: 'slytherin', accent: '#8ee6c0' }, NOW);
+    addPlayer(room, profiles[0], NOW);
+    startRound(room, room.hostId, NOW);
+    controlled(room, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      current: 0,
+      hands: [
+        [card('m0r', 'number', 'red', '9'), card('m0b', 'number', 'blue', '1')],
+        [card('p1r', 'number', 'red', '2'), card('p1y', 'number', 'yellow', '3')],
+      ],
+      // top of deck is d-top; Mancho picks d-wild4 from the middle instead.
+      deck: [
+        card('d-red7', 'number', 'red', '7'),
+        card('d-wild4', 'wild4', null),
+        card('d-hogwarts', 'hogwarts', null),
+        card('d-top', 'number', 'blue', '3'),
+      ],
+    });
+    const [mancho, other] = room.players;
+    const beforeLogs = room.log.length;
+    const res = drawChosenCard(room, mancho.id, 'd-wild4', NOW + 100);
+    expect(res.ok).toBe(true);
+    expect(mancho.hand.map((c) => c.id)).toEqual(['m0r', 'm0b', 'd-wild4']);
+    expect(room.deck.map((c) => c.id)).toEqual(['d-red7', 'd-hogwarts', 'd-top']);
+    expect(room.discard.map((c) => c.id)).toEqual(['t']); // top card did not change
+    expect(room.lastMove).toMatchObject({ type: 'draw', playerId: mancho.id, label: '1 kart' });
+    expect(room.players[room.currentIndex].id).toBe(other.id);
+    const newLogs = room.log.slice(beforeLogs).map((l) => l.text).join(' | ');
+    expect(newLogs).toContain('Mancho desteden 1 kart çekti ve pas geçti.');
+    expect(newLogs.toLowerCase()).not.toContain('god');
+    expect(newLogs.toLowerCase()).not.toContain('özel');
+    expect((res.animations ?? []).find((a) => a.type === 'cardDrawn')).toMatchObject({ playerId: mancho.id, count: 1 });
+
+    // A normal player can never use the chosen-card draw, even on their own turn.
+    controlled(room, NOW + 200, {
+      top: card('t2', 'number', 'red', '5'),
+      color: 'red',
+      current: 1, // the normal player's turn: they cannot use the secret draw
+      hands: [[card('a', 'number', 'red', '1')], [card('b', 'number', 'red', '2')]],
+      deck: [card('x1', 'wild4', null), card('x2', 'number', 'green', '4')],
+    });
+    expect(drawChosenCard(room, other.id, 'x1', NOW + 300).ok).toBe(false);
+    // Mancho cannot draw out of turn either.
+    expect(drawChosenCard(room, mancho.id, 'x1', NOW + 300).ok).toBe(false);
+  });
+
+  it('pauses automatic drawing for a stuck Mancho, then accepts the chosen deck card', () => {
+    const { room } = createRoom('ABC123', { name: 'Mancho', avatar: 'slytherin', accent: '#8ee6c0' }, NOW);
+    addPlayer(room, profiles[0], NOW);
+    startRound(room, room.hostId, NOW);
+    controlled(room, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      current: 1, // Dilan is about to play; Mancho (seat 0) is next and has nothing playable.
+      hands: [
+        [card('m0b', 'number', 'blue', '1')],
+        [card('p1r', 'number', 'red', '9'), card('p1x', 'number', 'red', '8')],
+      ],
+      deck: [card('d-green', 'number', 'green', '4'), card('d-hogwarts', 'hogwarts', null), card('d-top', 'number', 'blue', '6')],
+    });
+    const [mancho, dilan] = room.players;
+    const playTime = NOW + 400;
+    const play = playCard(room, dilan.id, 'p1r', {}, playTime);
+    expect(play.ok).toBe(true);
+
+    // Normal players would auto-draw one card immediately. Mancho's turn pauses instead.
+    expect(room.players[room.currentIndex].id).toBe(mancho.id);
+    expect(mancho.hand.map((c) => c.id)).toEqual(['m0b']);
+    expect(room.deck).toHaveLength(3);
+    expect(room.turnDeadline).toBe(playTime + 15_000);
+
+    // Mancho then picks any card from the deck as the single draw.
+    const chosen = drawChosenCard(room, mancho.id, 'd-hogwarts', playTime + 500);
+    expect(chosen.ok).toBe(true);
+    expect(mancho.hand.map((c) => c.id)).toEqual(['m0b', 'd-hogwarts']);
+    expect(room.deck.map((c) => c.id)).toEqual(['d-green', 'd-top']);
+    expect(room.players[room.currentIndex].id).toBe(dilan.id); // Dilan still has red 8 and moves next
+    expect(room.turnDeadline).toBe(playTime + 500 + 15_000);
   });
 });
 

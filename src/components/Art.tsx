@@ -1,5 +1,7 @@
 import { useId, useMemo } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { HOUSES } from '../game/constants';
+import type { HouseId } from '../game/types';
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -885,6 +887,100 @@ export function HogwartsScene({ className = '' }: { className?: string }) {
         <circle cx="170" cy="252" r="1.4" fill="#ffb6d0" />
         <circle cx="52" cy="258" r="1.2" fill="#ffe39a" />
       </g>
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Hogwarts house crests: original heraldic shield illustrations used instead of
+// emoji avatars on the entry screen and on every player badge.
+// ---------------------------------------------------------------------------
+
+function HouseAnimal({ house }: { house: HouseId }) {
+  if (house === 'gryffindor') {
+    return (
+      <g>
+        {/* lion mane + face */}
+        <path d="M32 17 L37 20 L43 19 L44 25 L49 29 L46 35 L48 41 L42 43 L39 49 L32 47 L25 49 L22 43 L16 41 L18 35 L15 29 L20 25 L21 19 L27 20 Z" fill="#f6c85f" />
+        <circle cx="24.5" cy="26.5" r="4.2" fill="#e8a23a" />
+        <circle cx="39.5" cy="26.5" r="4.2" fill="#e8a23a" />
+        <circle cx="32" cy="34" r="10.5" fill="#e3a03a" />
+        <ellipse cx="32" cy="39" rx="6" ry="4.6" fill="#ffe2a6" />
+        <circle cx="27.5" cy="31.5" r="1.9" fill="#321508" />
+        <circle cx="36.5" cy="31.5" r="1.9" fill="#321508" />
+        <path d="M32 35.2 L29.5 38 H34.5 Z" fill="#3b1a0a" />
+        <path d="M32 38 V40.5 M32 40.5 Q29 42.5 27 40.5 M32 40.5 Q35 42.5 37 40.5" fill="none" stroke="#4a2410" strokeWidth="1.4" strokeLinecap="round" />
+      </g>
+    );
+  }
+  if (house === 'slytherin') {
+    return (
+      <g>
+        {/* serpent coiled in an S shape */}
+        <path d="M43 23 C35 18 23 19 22 26 C21 32 34 32 36 37 C38 43 26 46 19 42" fill="none" stroke="#d9e6df" strokeWidth="5.2" strokeLinecap="round" />
+        <path d="M43 23 C47 24 48 28 45 30 C42 32 39 29 40 26 Z" fill="#d9e6df" />
+        <circle cx="43.5" cy="25.5" r="1.3" fill="#124f3c" />
+        <path d="M46 29 L51 31 M46 30 L51 34" stroke="#ff8fa3" strokeWidth="1.2" strokeLinecap="round" />
+        <path d="M19 42 L15 45" stroke="#8fe0be" strokeWidth="2.2" strokeLinecap="round" />
+        <path d="M25 24 C29 22.5 34 23 37 25" fill="none" stroke="#7bc9a8" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
+      </g>
+    );
+  }
+  if (house === 'hufflepuff') {
+    return (
+      <g>
+        {/* badger head with cream stripes */}
+        <ellipse cx="32" cy="37" rx="13" ry="11" fill="#2c2620" />
+        <path d="M20 26 C21 20 27 18 32 21 C37 18 43 20 44 26 C46 32 41 39 32 40 C23 39 18 32 20 26 Z" fill="#3a3128" />
+        <circle cx="21.5" cy="23" r="3" fill="#3a3128" />
+        <circle cx="42.5" cy="23" r="3" fill="#3a3128" />
+        <path d="M32 21 C30 27 29 32 32 39 C35 32 34 27 32 21 Z" fill="#f6efdf" />
+        <path d="M22.5 27 C24 30 26 32 28 33 M41.5 27 C40 30 38 32 36 33" fill="none" stroke="#f6efdf" strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="26.5" cy="28.5" r="1.6" fill="#f8f2e6" />
+        <circle cx="37.5" cy="28.5" r="1.6" fill="#f8f2e6" />
+        <circle cx="26.5" cy="28.5" r="0.8" fill="#1a1512" />
+        <circle cx="37.5" cy="28.5" r="0.8" fill="#1a1512" />
+        <ellipse cx="32" cy="36" rx="3.2" ry="2.4" fill="#17130f" />
+        <path d="M32 38 V40.5" stroke="#17130f" strokeWidth="1.5" strokeLinecap="round" />
+      </g>
+    );
+  }
+  return (
+    <g>
+      {/* raven / eagle with spread wings */}
+      <path d="M32 28 C26 22 18 18 11 20 C15 24 17 28 17 33 C21 31 25 32 28 35 Z" fill="#d2a36b" />
+      <path d="M32 28 C38 22 46 18 53 20 C49 24 47 28 47 33 C43 31 39 32 36 35 Z" fill="#d2a36b" />
+      <path d="M32 24 C35 27 36 31 36 37 L40 46 L32 43 L24 46 L28 37 C28 31 29 27 32 24 Z" fill="#e3bb85" />
+      <circle cx="32" cy="25" r="5" fill="#d2a36b" />
+      <path d="M32 27 L38 29.5 L32 31 Z" fill="#7a5327" />
+      <circle cx="30.5" cy="24" r="1" fill="#1e2a47" />
+      <path d="M27 40 L27 48 M32 41 V50 M37 40 L37 48" stroke="#d2a36b" strokeWidth="1.8" strokeLinecap="round" />
+    </g>
+  );
+}
+
+export function HouseCrest({ house, className = '' }: { house: HouseId; className?: string }) {
+  const uid = useId().replace(/:/g, '');
+  const info = HOUSES.find((item) => item.id === house) ?? HOUSES[0];
+  return (
+    <svg className={`house-crest house-crest--${house} ${className}`} viewBox="0 0 64 72" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${uid}-base`} x1="0" y1="0" x2="0.7" y2="1">
+          <stop offset="0" stopColor={info.primary} />
+          <stop offset="1" stopColor="#0c0a16" />
+        </linearGradient>
+        <linearGradient id={`${uid}-rim`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff2c8" />
+          <stop offset="0.45" stopColor={info.secondary} />
+          <stop offset="1" stopColor={info.accent} />
+        </linearGradient>
+      </defs>
+      <path d="M32 3 L57 10.5 V32.5 C57 47.5 46.5 59 32 67 C17.5 59 7 47.5 7 32.5 V10.5 Z" fill={`url(#${uid}-base)`} stroke={`url(#${uid}-rim)`} strokeWidth="3.2" strokeLinejoin="round" />
+      <path d="M32 8.4 L52 14.4 V32.2 C52 44.8 43.5 54.4 32 61.2 C20.5 54.4 12 44.8 12 32.2 V14.4 Z" fill={info.primary} opacity="0.5" />
+      <path d="M32 8.4 L52 14.4 V32.2 C52 44.8 43.5 54.4 32 61.2 C20.5 54.4 12 44.8 12 32.2 V14.4 Z" fill="none" stroke={info.secondary} strokeWidth="1.1" opacity="0.75" />
+      <HouseAnimal house={house} />
+      <path d="M32 5.6 L34.2 9 L32 12.4 L29.8 9 Z" fill="#fff3cf" />
+      <path d="M24 62.5 Q32 66 40 62.5" fill="none" stroke={info.secondary} strokeWidth="1.6" strokeLinecap="round" opacity="0.85" />
     </svg>
   );
 }

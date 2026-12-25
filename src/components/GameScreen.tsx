@@ -14,6 +14,7 @@ import {
   Copy,
   Eye,
   EyeOff,
+  FastForward,
   Hand,
   History,
   KeyRound,
@@ -25,6 +26,8 @@ import {
   LockOpen,
   LogOut,
   Palette,
+  Pause,
+  Play,
   RotateCcw,
   RotateCw,
   Sparkles,
@@ -77,6 +80,9 @@ export interface GameScreenProps {
   onPlay: (cardId: string, opts?: PlayOptions) => Promise<ActionResult>;
   onDraw: () => Promise<ActionResult>;
   onRestart: () => Promise<ActionResult>;
+  onGodDraw: (cardId: string) => Promise<ActionResult>;
+  onGodFreeze: (freeze: boolean) => Promise<ActionResult>;
+  onGodSpeed: (speed: 1 | 2 | 3) => Promise<ActionResult>;
   notify: (message: string, tone?: 'info' | 'success' | 'error' | 'magic') => void;
   reconnecting?: boolean;
 }
@@ -137,14 +143,27 @@ function TurnTimer({ state }: { state: PublicState }) {
   if (state.phase !== 'playing' || !current || state.turnDeadline === null) return null;
 
   const total = state.turnMs || TURN_MS;
-  const remaining = Math.max(0, state.turnDeadline - (Date.now() + offsetRef.current));
-  const pct = Math.max(0, Math.min(100, (remaining / total) * 100));
-  const urgency = remaining <= 3000 ? 'danger' : remaining <= 7000 ? 'warn' : 'good';
   const isMine = state.currentId === state.you;
+  const nowServer = Date.now() + offsetRef.current;
+  let remaining = Math.max(0, state.turnDeadline - nowServer);
+  let rawRemaining = remaining;
+  let frozen = false;
+  // Secret time control is only present in the Mancho player's own state.
+  const godTime = isMine ? state.godTime : undefined;
+  if (godTime?.mode === 'frozen') {
+    remaining = godTime.frozenRemainingMs;
+    rawRemaining = godTime.frozenRemainingMs;
+    frozen = true;
+  } else if (godTime?.mode === 'fast' && godTime.speed > 1) {
+    rawRemaining = Math.max(0, godTime.fastRemainingMs - (nowServer - godTime.fastStartedAt) * godTime.speed);
+    remaining = rawRemaining / godTime.speed;
+  }
+  const pct = Math.max(0, Math.min(100, (rawRemaining / total) * 100));
+  const urgency = remaining <= 3000 ? 'danger' : remaining <= 7000 ? 'warn' : 'good';
   const seconds = Math.max(0, Math.ceil(remaining / 1000));
 
   return (
-    <div className={`turn-timer turn-timer--${urgency} ${isMine ? 'is-mine' : ''}`}>
+    <div className={`turn-timer turn-timer--${urgency} ${isMine ? 'is-mine' : ''} ${frozen ? 'turn-timer--frozen' : ''}`}>
       <div className="turn-timer__top">
         <span className="turn-timer__who">
           {isMine ? (
@@ -925,6 +944,122 @@ function TableFlight({ event, onDone }: { event: FlightEvent; onDone: () => void
 }
 
 // ---------------------------------------------------------------------------
+// Secret Mancho controls. This component is only ever rendered when the local
+// player's own state includes godMode; opponents never receive godDeck/godTime.
+// ---------------------------------------------------------------------------
+
+function GodControls({
+  state,
+  onGodDraw,
+  onGodFreeze,
+  onGodSpeed,
+}: {
+  state: PublicState;
+  onGodDraw: (cardId: string) => Promise<ActionResult>;
+  onGodFreeze: (freeze: boolean) => Promise<ActionResult>;
+  onGodSpeed: (speed: 1 | 2 | 3) => Promise<ActionResult>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const isMyTurn = state.phase === 'playing' && state.currentId === state.you;
+  // Shown in real deck order (top card last) so the picker reflects the engine.
+  const deck = state.godDeck ?? [];
+  const frozen = isMyTurn && state.godTime?.mode === 'frozen';
+  const speed = isMyTurn && state.godTime?.mode === 'fast' ? state.godTime.speed : 1;
+
+  const pickCard = async (cardId: string) => {
+    if (busy || !isMyTurn) return;
+    setBusy(true);
+    try {
+      const result = await onGodDraw(cardId);
+      if (result.ok) setOpen(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggleFreeze = async () => {
+    if (busy || !isMyTurn) return;
+    setBusy(true);
+    try {
+      await onGodFreeze(!frozen);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cycleSpeed = async () => {
+    if (busy || !isMyTurn) return;
+    const next: 1 | 2 | 3 = speed === 1 ? 2 : speed === 2 ? 3 : 1;
+    setBusy(true);
+    try {
+      await onGodSpeed(next);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="god-dock">
+      {open && (
+        <div className="god-panel glass" role="group" aria-label="Gizli kontroller">
+          <div className="god-time-row">
+            <button
+              type="button"
+              className={`god-time-btn god-time-freeze ${frozen ? 'is-active' : ''}`}
+              onClick={() => void toggleFreeze()}
+              disabled={!isMyTurn || busy}
+              aria-label={frozen ? 'Süreyi devam ettir' : 'Süreyi dondur'}
+              title={frozen ? 'Süreyi devam ettir' : 'Süreyi dondur'}
+            >
+              {frozen ? <Play size={16} /> : <Pause size={16} />}
+            </button>
+            <button
+              type="button"
+              className={`god-time-btn god-time-speed ${speed > 1 ? 'is-active' : ''}`}
+              onClick={() => void cycleSpeed()}
+              disabled={!isMyTurn || busy}
+              aria-label="Zaman hızı"
+              title="Zaman hızı"
+            >
+              <FastForward size={16} />
+              <span>×{speed}</span>
+            </button>
+            <span className="god-deck-count">{deck.length}</span>
+          </div>
+          <div className="god-deck-grid">
+            {deck.map((card) => (
+              <button
+                key={card.id}
+                type="button"
+                className="god-deck-card"
+                data-card-id={card.id}
+                onClick={() => void pickCard(card.id)}
+                disabled={!isMyTurn || busy}
+                aria-label={cardLabel(card)}
+                title={cardLabel(card)}
+              >
+                <UnoCard card={card} style={{ '--cw': '50px' }} />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        className={`god-toggle ${open ? 'is-open' : ''}`}
+        onClick={() => setOpen((value) => !value)}
+        aria-label="Gizli kontroller"
+        aria-expanded={open}
+        title="✦"
+      >
+        <Sparkles size={16} />
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Game screen
 // ---------------------------------------------------------------------------
 
@@ -941,6 +1076,9 @@ export function GameScreen({
   onPlay,
   onDraw,
   onRestart,
+  onGodDraw,
+  onGodFreeze,
+  onGodSpeed,
   notify,
   reconnecting = false,
 }: GameScreenProps) {
@@ -1442,6 +1580,10 @@ export function GameScreen({
           onLeave();
         }}
       />
+
+      {state.godMode && state.phase === 'playing' && (
+        <GodControls state={state} onGodDraw={onGodDraw} onGodFreeze={onGodFreeze} onGodSpeed={onGodSpeed} />
+      )}
 
       {flights.map((flight) => (
         <TableFlight

@@ -14,7 +14,9 @@ import {
   applyTimeout,
   clearExpiredReveal,
   createRoom,
+  currentPlayer,
   drawCard,
+  drawChosenCard,
   findPlayer,
   findPlayerByToken,
   getPublicState,
@@ -26,6 +28,7 @@ import type {
   ActionResult,
   AnimationEvent,
   PlayOptions,
+  Player,
   PlayerProfile,
   PublicState,
   RoomState,
@@ -50,6 +53,10 @@ export interface RoomSession {
   playCard(cardId: string, opts?: PlayOptions): Promise<ActionResult>;
   drawCard(): Promise<ActionResult>;
   startGame(): Promise<ActionResult>;
+  /** Secret abilities, accepted by the host only for the "Mancho" player. */
+  godDraw(cardId: string): Promise<ActionResult>;
+  godFreeze(freeze: boolean): Promise<ActionResult>;
+  godSpeed(speed: 1 | 2 | 3): Promise<ActionResult>;
   leave(): Promise<void>;
   dispose(): void;
 }
@@ -62,13 +69,21 @@ type JoinMessage = {
   accent?: string;
 };
 
-type ActionName = 'play' | 'draw' | 'start' | 'leave';
+type ActionName = 'play' | 'draw' | 'start' | 'leave' | 'godDraw' | 'godTime';
+
+type ActionPayload = {
+  cardId?: unknown;
+  color?: unknown;
+  targetId?: unknown;
+  freeze?: unknown;
+  speed?: unknown;
+};
 
 type ActionMessage = {
   t: 'action';
   id: string;
   action: ActionName;
-  payload?: { cardId?: unknown; color?: unknown; targetId?: unknown };
+  payload?: ActionPayload;
 };
 
 type PingMessage = { t: 'ping'; id: string };
@@ -201,6 +216,9 @@ function waitForHostPeer(id: string): Promise<Peer> {
 // talks to each guest over a reliable WebRTC data channel.
 // ---------------------------------------------------------------------------
 
+/** Opponent-facing countdown quietly restarts slightly early so it never shows "Süre doldu". */
+const FROZEN_MASK_MARGIN_MS = 500;
+
 class HostRoomSession implements RoomSession {
   readonly role = 'host' as const;
   readonly code: string;
@@ -217,6 +235,17 @@ class HostRoomSession implements RoomSession {
   private reconnectTimer: number | null = null;
   private reconnectScheduled = false;
   private closed = false;
+  // Secret time control for a "Mancho" player. It is never logged or shown to opponents.
+  private godTime = {
+    active: false,
+    playerId: '',
+    mode: 'normal' as 'normal' | 'frozen' | 'fast',
+    speed: 1,
+    frozenRemainingMs: 0,
+    fastRemainingMs: 0,
+    fastStartedAt: 0,
+  };
+  private godMaskDeadline: number | null = null;
 
   constructor(peer: Peer, room: RoomState, hostToken: string, callbacks: SessionCallbacks) {
     this.peer = peer;
@@ -268,19 +297,89 @@ class HostRoomSession implements RoomSession {
     }, 1000);
   }
 
+  private resetTimeControl(): void {
+    this.godTime = {
+      active: false,
+      playerId: '',
+      mode: 'normal',
+      speed: 1,
+      frozenRemainingMs: 0,
+      fastRemainingMs: 0,
+      fastStartedAt: 0,
+    };
+    this.godMaskDeadline = null;
+  }
+
+  /** Drops a secret time effect as soon as its owner's turn ends or they disconnect. */
+  private syncGodTurn(): boolean {
+    if (!this.godTime.active) return false;
+    const cur = currentPlayer(this.room);
+    if (this.room.phase !== 'playing' || !cur || cur.id !== this.godTime.playerId || !cur.connected || !cur.god) {
+      this.resetTimeControl();
+      return true;
+    }
+    return false;
+  }
+
   private tick(): void {
     if (this.closed) return;
+    let changed = this.syncGodTurn();
     const now = Date.now();
-    let changed = clearExpiredReveal(this.room, now);
+    if (clearExpiredReveal(this.room, now)) changed = true;
 
-    if (this.room.phase === 'playing' && this.room.turnDeadline !== null && now >= this.room.turnDeadline) {
-      const result = applyTimeout(this.room, now);
-      if (result.ok) {
+    if (this.room.phase === 'playing' && this.room.turnDeadline !== null) {
+      const cur = currentPlayer(this.room);
+      const activeGod = Boolean(cur?.god && this.godTime.active && this.godTime.playerId === cur.id);
+      let due = now >= this.room.turnDeadline;
+      if (activeGod && this.godTime.mode === 'frozen') {
+        due = false;
+      } else if (activeGod && this.godTime.mode === 'fast' && this.godTime.speed > 1) {
+        due = now - this.godTime.fastStartedAt >= this.godTime.fastRemainingMs / this.godTime.speed;
+      }
+      if (due) {
+        const result = applyTimeout(this.room, now);
+        if (result.ok) {
+          changed = true;
+          this.resetTimeControl();
+          this.publishAnimations(result.animations ?? []);
+        }
+      }
+    }
+
+    // While frozen, opponents see a normal-looking countdown that quietly restarts.
+    if (this.godTime.active && this.godTime.mode === 'frozen') {
+      if (this.godMaskDeadline === null || now >= this.godMaskDeadline - FROZEN_MASK_MARGIN_MS) {
+        this.godMaskDeadline = now + this.room.turnMs;
         changed = true;
-        this.publishAnimations(result.animations ?? []);
       }
     }
     if (changed) this.broadcastState();
+  }
+
+  private stateFor(player: Player, now: number): PublicState {
+    const state = getPublicState(this.room, player.id, now);
+    if (player.god) {
+      state.godMode = true;
+      if (state.phase === 'playing') {
+        state.godDeck = this.room.deck.map((card) => ({ ...card }));
+        const cur = currentPlayer(this.room);
+        if (cur?.id === player.id && this.godTime.active && this.godTime.playerId === player.id) {
+          state.godTime = {
+            mode: this.godTime.mode,
+            speed: this.godTime.speed,
+            frozenRemainingMs: this.godTime.frozenRemainingMs,
+            fastRemainingMs: this.godTime.fastRemainingMs,
+            fastStartedAt: this.godTime.fastStartedAt,
+          };
+        }
+      }
+    } else if (state.phase === 'playing' && this.godTime.active && this.godTime.mode === 'frozen') {
+      if (this.godMaskDeadline === null || this.godMaskDeadline - FROZEN_MASK_MARGIN_MS <= now) {
+        this.godMaskDeadline = now + this.room.turnMs;
+      }
+      state.turnDeadline = this.godMaskDeadline;
+    }
+    return state;
   }
 
   private attachConnection(conn: DataConnection): void {
@@ -431,6 +530,12 @@ class HostRoomSession implements RoomSession {
       case 'draw':
         result = this.executeDraw(playerId);
         break;
+      case 'godDraw':
+        result = this.executeGodDraw(playerId, payload);
+        break;
+      case 'godTime':
+        result = this.executeGodTime(playerId, payload);
+        break;
       case 'start':
         result = { ok: false, error: 'Yalnızca oda sahibi oyunu başlatabilir.' };
         break;
@@ -508,8 +613,100 @@ class HostRoomSession implements RoomSession {
     return result;
   }
 
+  private executeGodDraw(playerId: string, payload: ActionPayload): ActionResult {
+    if (this.closed) return { ok: false, error: 'Oda kapandı.' };
+    const player = findPlayer(this.room, playerId);
+    if (!player?.god) return { ok: false, error: 'Bu işlem yapılamadı.' };
+    const cardId = typeof payload.cardId === 'string' ? payload.cardId : '';
+    return this.commitGodResult(drawChosenCard(this.room, playerId, cardId, Date.now()));
+  }
+
+  private executeGodTime(playerId: string, payload: ActionPayload): ActionResult {
+    if (this.closed) return { ok: false, error: 'Oda kapandı.' };
+    const player = findPlayer(this.room, playerId);
+    const cur = currentPlayer(this.room);
+    if (
+      this.room.phase !== 'playing' ||
+      !player?.god ||
+      cur?.id !== playerId ||
+      this.room.turnDeadline === null
+    ) {
+      return { ok: false, error: 'Bu işlem yapılamadı.' };
+    }
+    const now = Date.now();
+    const remainingNow = (): number => {
+      if (this.godTime.active && this.godTime.playerId === playerId && this.godTime.mode === 'fast') {
+        return Math.max(0, this.godTime.fastRemainingMs - (now - this.godTime.fastStartedAt) * this.godTime.speed);
+      }
+      if (this.godTime.active && this.godTime.playerId === playerId && this.godTime.mode === 'frozen') {
+        return this.godTime.frozenRemainingMs;
+      }
+      return Math.max(0, (this.room.turnDeadline ?? now) - now);
+    };
+
+    if (typeof payload.freeze === 'boolean') {
+      if (payload.freeze) {
+        const remaining = Math.max(1, Math.min(this.room.turnMs, remainingNow()));
+        this.godTime = {
+          active: true,
+          playerId,
+          mode: 'frozen',
+          speed: 1,
+          frozenRemainingMs: remaining,
+          fastRemainingMs: 0,
+          fastStartedAt: 0,
+        };
+        this.godMaskDeadline = now + this.room.turnMs;
+      } else {
+        if (this.godTime.active && this.godTime.playerId === playerId && this.godTime.mode === 'frozen') {
+          this.room.turnDeadline = now + Math.max(1, this.godTime.frozenRemainingMs);
+        }
+        this.resetTimeControl();
+      }
+      this.broadcastState();
+      return { ok: true };
+    }
+
+    if (payload.speed === 1 || payload.speed === 2 || payload.speed === 3) {
+      const speed = payload.speed;
+      const remaining = Math.max(1, remainingNow());
+      if (speed === 1) {
+        this.room.turnDeadline = now + remaining;
+        this.resetTimeControl();
+      } else {
+        // If the timer was frozen its stored deadline is stale; opponents must
+        // still see a normal-looking countdown while the fast auto-move runs.
+        if (this.room.turnDeadline === null || this.room.turnDeadline <= now) {
+          this.room.turnDeadline = now + remaining;
+        }
+        this.godTime = {
+          active: true,
+          playerId,
+          mode: 'fast',
+          speed,
+          frozenRemainingMs: 0,
+          fastRemainingMs: remaining,
+          fastStartedAt: now,
+        };
+        this.godMaskDeadline = null;
+      }
+      this.broadcastState();
+      return { ok: true };
+    }
+    return { ok: false, error: 'Bu işlem yapılamadı.' };
+  }
+
+  private commitGodResult(result: ActionResult): ActionResult {
+    if (result.ok) {
+      this.resetTimeControl();
+      this.afterEngineChange(result.animations);
+    }
+    return result;
+  }
+
   private afterEngineChange(animations?: AnimationEvent[]): void {
     if (this.closed) return;
+    this.resetTimeControl();
     this.publishAnimations(animations ?? []);
     this.broadcastState();
   }
@@ -526,18 +723,31 @@ class HostRoomSession implements RoomSession {
   private broadcastState(): void {
     if (this.closed) return;
     const now = Date.now();
-    this.callbacks.onState(getPublicState(this.room, this.playerId, now));
+    const host = findPlayer(this.room, this.playerId);
+    this.callbacks.onState(host ? this.stateFor(host, now) : getPublicState(this.room, this.playerId, now));
     for (const player of this.room.players) {
       if (player.id === this.playerId) continue;
       const conn = this.conns.get(player.id);
       if (conn && conn.open) {
-        safeSend(conn, { t: 'state', state: getPublicState(this.room, player.id, now) });
+        safeSend(conn, { t: 'state', state: this.stateFor(player, now) });
       }
     }
   }
 
   playCard(cardId: string, opts: PlayOptions = {}): Promise<ActionResult> {
     return Promise.resolve(this.executePlay(this.playerId, { cardId, ...opts }));
+  }
+
+  godDraw(cardId: string): Promise<ActionResult> {
+    return Promise.resolve(this.executeGodDraw(this.playerId, { cardId }));
+  }
+
+  godFreeze(freeze: boolean): Promise<ActionResult> {
+    return Promise.resolve(this.executeGodTime(this.playerId, { freeze }));
+  }
+
+  godSpeed(speed: 1 | 2 | 3): Promise<ActionResult> {
+    return Promise.resolve(this.executeGodTime(this.playerId, { speed }));
   }
 
   drawCard(): Promise<ActionResult> {
@@ -901,6 +1111,18 @@ class GuestRoomSession implements RoomSession {
 
   drawCard(): Promise<ActionResult> {
     return this.request('draw', {});
+  }
+
+  godDraw(cardId: string): Promise<ActionResult> {
+    return this.request('godDraw', { cardId });
+  }
+
+  godFreeze(freeze: boolean): Promise<ActionResult> {
+    return this.request('godTime', { freeze });
+  }
+
+  godSpeed(speed: 1 | 2 | 3): Promise<ActionResult> {
+    return this.request('godTime', { speed });
   }
 
   startGame(): Promise<ActionResult> {

@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "node scripts/e2e-smoke.mjs",
     "test:e2e:multi": "node scripts/e2e-multi.mjs",
+    "test:e2e:godmode": "node scripts/e2e-godmode.mjs",
     "typecheck": "tsc --noEmit --pretty false"
   },
   "dependencies": {

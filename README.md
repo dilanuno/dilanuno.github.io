@@ -5,7 +5,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 **Canlı site:** https://dilanuno.github.io/
 **GitHub deposu:** https://github.com/dilanuno/dilanuno.github.io
 
-[![Testler](https://img.shields.io/badge/testler-47%20test%20%2B%202%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
+[![Testler](https://img.shields.io/badge/testler-53%20test%20%2B%203%20E2E-56d69a)](https://github.com/dilanuno/dilanuno.github.io/actions)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
 [![Vite](https://img.shields.io/badge/Vite-6-646cff)](https://vite.dev/)
 [![WebRTC](https://img.shields.io/badge/online-PeerJS%20WebRTC-ff93b8)](https://peerjs.com/)
@@ -15,6 +15,8 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 ## ✨ Neler var?
 
 - **♥DİLAN♥ kapalı kartlar** — deste, rakip elleri ve masadaki tüm kapalı kartların sırtında altın işlemeli `♥ DİLAN ♥` yazısı var.
+- **🏰 Hogwarts haneleri** — Girişte emoji ya da renk seçimi yok; yerine dört hane var: **Gryffindor (Aslan)**, **Slytherin (Yılan)**, **Hufflepuff (Porsuk)** ve **Ravenclaw (Kartal)**. Her hane kendi çizilmiş arması, adı ve hayvanıyla listelenir; seçilen hane renklenip parlar, arması süzülür ve oyuncunun masa rengini belirler. Seçim lobide, oyun masasında ve kazanan ekranında aynı armayla görünür.
+- **🎨 Hane süslemeli renkli kartlar** — Renkli UNO kartları ait oldukları hanenin ince deseni, çift arma süsü ve renkli çerçevesiyle gelir: **kırmızı = Gryffindor**, **yeşil = Slytherin**, **sarı = Hufflepuff**, **mavi = Ravenclaw**. Renk, sayı/sembol ve köşe işaretleri 34–104px aralığında net okunur kalır; joker, +4 ve özel kartlar kendi tasarımlarını korur.
 - **Romantik büyücülük dünyası** — tamamen SVG/CSS ile çizilmiş yıldızlı gökyüzü, ay, yüzen mumlar, göl, şato, pembe nebula ve kalp/petal parçacıkları. Harici görsel dosyası yoktur; site tek başına çalışır.
 - **115 kartlık özel deste** — 4 renk klasik UNO kartları (0–9, Atla, Yön Değiştir, +2), 4 Joker, 4 +4, **2 Anahtar Kartı**, **2 Hogwarts Kartı**, **2 Dobby Kartı** ve destede yalnızca **1 adet Voldemort Kartı**.
 - **🔑 Anahtar Kartı & Sandık** — Sol alttaki sandık yalnızca Anahtar Kartı ile açılır. Kartı oynayan oyuncu +4 cezası verir, rengi seçer; sandıktan asa yükselir, büyü patlaması yaşanır ve **10 saniye boyunca tüm rakiplerin kartlarını görür**. Gösterge çubuğu ve geri sayım eşlik eder; süre bitince kartlar yeniden gizlenir. İkinci anahtar asayı yeniden uyandırır ve sandığı ilk açanın adı korunur.
@@ -27,6 +29,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 - **2–4 kişilik online oda** — Oda kodu veya davet bağlantısıyla anında katılım. Puanlar yeni ellere taşınır, oda sahibi "Yeni El Başlat" ile rövanş başlatır.
 - **Kopmayan bağlantı** — Misafir oyuncu sayfayı yenilerse otomatik olarak aynı koltuğa ve aynı ele geri döner. Oda sahibi sekmesini kapatmadan önce tarayıcı uyarır.
 - **Ses, mobil uyum ve erişilebilirlik** — Web Audio ile sentezlenen kart/büyü sesleri (kapatılabilir), 360px'e kadar mobil düzen, klavye odakları, `aria` etiketleri ve `prefers-reduced-motion` desteği.
+- **✨ Gizli dokunuş** — Yalnızca adı tam **Mancho** olan oyuncunun kendi ekranında beliren küçük bir ✦ düğmesiyle açılan gizli kontroller vardır: destedeki istediği kartı seçip çekme, sırasındayken süreyi dondurma ve zamanı ×1/×2/×3 hızlandırma. Bu kontroller yalnızca Mancho'nun tarayıcısına gönderilir; rakiplerin ekranında, oyun günlüğünde, bildirimlerde ve süre barında hiçbir iz ya da anormallik görünmez. (Oda sahibi ya da misafir olması fark etmez.)
 
 | Anahtar Kartı & Sandık | Hogwarts Değişimi |
 | --- | --- |
@@ -46,7 +49,7 @@ Sevgili Dilan için hazırlanmış, Harry Potter esintili romantik bir UNO oyunu
 
 ## 🎮 Nasıl oynanır?
 
-1. Siteyi aç, adını ve büyücü simgeni seç.
+1. Siteyi aç, adını yaz ve Hogwarts haneni seç (Gryffindor, Slytherin, Hufflepuff ya da Ravenclaw).
 2. **Yeni Oda Kur**'a bas. Lobide çıkan davet bağlantısını veya 6 haneli oda kodunu arkadaşlarına gönder.
 3. Arkadaşların bağlantıya tıklayıp adlarını yazsın. En az 2, en fazla 4 oyuncu.
 4. Oda sahibi **Oyunu Başlat**'a bassın. Sıra saat yönünde ilerler; ilk el oda sahibinde başlar, sonraki ellerde başlangıç sırası döner.
@@ -93,7 +96,7 @@ Bu proje bilinçli olarak **tamamen statik** tutuldu; böylece GitHub Pages üze
 ```
 
 - **Host-authoritative motor:** `src/game/engine.ts` saf TypeScript ile yazılmış, zamandan bağımsız (test edilebilir) oyun motorudur. Deste, eller, sıra, süre, sandık, asa ve büyüler yalnızca oda sahibinin tarayıcısında tutulur.
-- **Kişiselleştirilmiş durum:** `getPublicState(room, viewerId, now)` her oyuncuya yalnızca görmesi gerekeni gönderir. Rakip elleri normalde yalnızca kart sayısı olarak görünür; Anahtar Kartı'nı oynayan oyuncuya 10 saniye boyunca tam el gönderilir. Token'lar hiçbir zaman yayınlanmaz.
+- **Kişiselleştirilmiş durum:** `getPublicState(room, viewerId, now)` her oyuncuya yalnızca görmesi gerekeni gönderir. Rakip elleri normalde yalnızca kart sayısı olarak görünür; Anahtar Kartı'nı oynayan oyuncuya 10 saniye boyunca tam el gönderilir. Token'lar hiçbir zaman yayınlanmaz. Gizli Mancho kontrolleri (`godMode`, `godDeck`, `godTime`) yalnızca Mancho'nun kendi durum kopyasına eklenir; sunucu tarafında süre dondurma/hızlandırma `HostRoomSession` içinde tutulur, rakiplere giden süre bitişi normal görünen bir sayaçla maskelenir ve Mancho'nun çektiği kart normal "1 kart çekti ve pas geçti" günlüğüyle ilerler.
 - **Bağlantı katmanı:** `src/net/session.ts` PeerJS üzerinden host ve misafir oturumlarını yönetir: oda oluşturma, katılma, aksiyon gönderme, bağlantı kopunca yeniden bağlanma ve oda kapanışı.
 - **Arayüz:** React 19 + TypeScript. Kartlar `container-type: size` ve `cqw` birimleriyle 34px'ten 104px'e kadar aynı bileşenden ölçeklenir. Animasyonların tamamı CSS ve Web Animations API ile yapılır.
 - **Sunucu yok:** Oyun durumu veritabanında saklanmaz. Oda kapanınca oda kaybolur; bu bilinçli bir tercihtir.
@@ -104,25 +107,26 @@ Bu proje bilinçli olarak **tamamen statik** tutuldu; böylece GitHub Pages üze
 src/
   game/
     types.ts         # Kart, oyuncu, oda, animasyon tipleri
-    constants.ts     # Renkler, süreler, oda kodu/token üretimi
+    constants.ts     # Renkler, haneler, süreler, oda kodu/token üretimi, gizli isim tetikleyicisi
     deck.ts          # 115 kartlık deste, etiketler, sıralama
-    engine.ts        # Tüm oyun kuralları ve otomatik hamle politikası
-    engine.test.ts   # 47 birim + simülasyon testi
-  net/session.ts     # PeerJS host/misafir oturumları, protokol, yeniden bağlanma
+    engine.ts        # Tüm oyun kuralları, otomatik hamle politikası ve seçili kart çekme
+    engine.test.ts   # 53 birim + simülasyon testi
+  net/session.ts     # PeerJS host/misafir oturumları, protokol, yeniden bağlanma, gizli süre kontrolleri
   components/
-    Art.tsx          # Gökyüzü, şato, sandık, asa, anahtar, Hogwarts ve Dobby görseli
-    UnoCard.tsx      # Kart yüzleri, ♥DİLAN♥ sırt ve özel kartlar
-    HomeScreen.tsx   # Ana sayfa + oda kurma/katılma
+    Art.tsx          # Gökyüzü, şato, sandık, asa, anahtar, Hogwarts, Dobby ve 4 hane arması
+    UnoCard.tsx      # Hane süslemeli kart yüzleri, ♥DİLAN♥ sırt ve özel kartlar
+    HomeScreen.tsx   # Ana sayfa + hane seçici + oda kurma/katılma
     LobbyScreen.tsx  # Davet linki, oda kodu, oyuncu koltukları
-    GameScreen.tsx   # Masa, el, rakipler, süre barı, kart uçuşları, kart seçim modali
+    GameScreen.tsx   # Masa, el, rakipler, süre barı, kart uçuşları, kart seçim modali, gizli Mancho kontrolleri
     Overlays.tsx     # Anahtar, Hogwarts, Dobby büyüleri ve kazanan ekranı
     Common.tsx       # Modal, kurallar, toast, onay penceresi
   styles/            # base / cards / screens / effects
   App.tsx            # Oturum yaşam döngüsü, davet linki, bildirimler
   sound.ts           # Web Audio ses efektleri
 scripts/
-  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (68 kontrol)
+  e2e-smoke.mjs      # 2 kişilik uçtan uca tarayıcı testi (75 kontrol)
   e2e-multi.mjs      # 4 kişilik + Dobby + yeniden bağlanma testi (34 kontrol)
+  e2e-godmode.mjs    # Gizli Mancho kontrolleri: host ve misafir varyantı, rakip sızıntı kontrolü (45 kontrol)
 ```
 
 ## 🚀 Yerelde çalıştırma
@@ -138,7 +142,7 @@ Ardından http://localhost:5173 adresini aç. İki farklı sekme veya farklı ta
 
 ```bash
 npm run typecheck   # TypeScript denetimi
-npm test            # 47 test: birim, kural ve tam oyun simülasyonu
+npm test            # 53 test: birim, kural ve tam oyun simülasyonu
 npm run build       # dist/ üretir (tsc + vite build)
 npm run preview     # üretilen statik siteyi önizler
 ```
@@ -152,8 +156,9 @@ Bu testler gerçek Chrome'u başlatır, PeerJS bulut sinyalleşmesini kullanır 
 npm run dev
 
 # 2. terminal (Chrome varsayılan konumda değilse CHROME_PATH ayarla)
-npm run test:e2e          # 2 kişilik: anahtar, Hogwarts, Dobby, Voldemort/Avada Kedavra, kart uçuşları, tek kart çekme, süre aşımı, kazanma, mobil
-npm run test:e2e:multi    # 4 kişilik: Hogwarts hedef seçimi, Dobby, misafir hamlesi, sayfa yenileme, ayrılma
+npm run test:e2e           # 2 kişilik: hane seçimi, hane süslemeli kartlar, anahtar, Hogwarts, Dobby, Voldemort/Avada Kedavra, kart uçuşları, tek kart çekme, süre aşımı, kazanma, mobil
+npm run test:e2e:multi     # 4 kişilik: Hogwarts hedef seçimi, Dobby, misafir hamlesi, sayfa yenileme, ayrılma
+npm run test:e2e:godmode   # Gizli Mancho kontrolleri: host/misafir varyantı, seçili kart çekme, dondurma, hızlandırma, rakip ekranı sızıntı kontrolü
 ```
 
 Windows dışında Chrome yolu farklıysa: `CHROME_PATH=/usr/bin/google-chrome npm run test:e2e`.
@@ -173,6 +178,7 @@ Site statik olduğu için Netlify, Vercel veya Cloudflare Pages'te de aynı şek
 
 ### Notlar ve sınırlar
 
+- **Yerel klasör silinse bile site yayında kalır.** Projenin tamamı (tüm kaynak, testler, workflow ve bu README) GitHub deposunda tutulur; GitHub Pages son sürümü kendi sunucusundan yayınlar. Bilgisayardaki klasörü silmek canlı siteyi etkilemez. Kaynağı geri almak için `git clone https://github.com/dilanuno/dilanuno.github.io.git` yeterlidir; `npm ci && npm run build` ile her şey yeniden üretilebilir.
 - **Oda sahibi sekmeyi kapatırsa oda kapanır.** Tarayıcı, yanlışlıkla kapatmamak için uyarı gösterir. Misafirler sayfayı yenilerse otomatik geri döner; oda sahibi yenilerse oda kapanır.
 - **PeerJS genel bulut aracısı** (`0.peerjs.com`) yalnızca oyuncuların birbirini bulması için kullanılır. Oyun trafiği doğrudan WebRTC veri kanalından akar. Çok kısıtlı kurumsal ağlarda TURN sunucusu gerekebilir; ev/mobil ağlarda STUN yeterlidir.
 - **Ses efektleri** tarayıcının otomatik oynatma kısıtlaması nedeniyle ilk tıklamadan sonra çalışır.
