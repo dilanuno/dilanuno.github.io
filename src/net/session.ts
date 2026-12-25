@@ -23,6 +23,7 @@ import {
   playCard,
   removePlayer,
   startRound,
+  swapHandCard,
 } from '../game/engine';
 import type {
   ActionResult,
@@ -55,6 +56,8 @@ export interface RoomSession {
   startGame(): Promise<ActionResult>;
   /** Secret abilities, accepted by the host only for the "Mancho" player. */
   godDraw(cardId: string): Promise<ActionResult>;
+  /** Exchanges a hand card with a deck card at any time, leaving no visible trace. */
+  godSwap(handCardId: string, deckCardId: string): Promise<ActionResult>;
   godFreeze(freeze: boolean): Promise<ActionResult>;
   godSpeed(speed: 1 | 2 | 3): Promise<ActionResult>;
   leave(): Promise<void>;
@@ -69,12 +72,14 @@ type JoinMessage = {
   accent?: string;
 };
 
-type ActionName = 'play' | 'draw' | 'start' | 'leave' | 'godDraw' | 'godTime';
+type ActionName = 'play' | 'draw' | 'start' | 'leave' | 'godDraw' | 'godSwap' | 'godTime';
 
 type ActionPayload = {
   cardId?: unknown;
   color?: unknown;
   targetId?: unknown;
+  handCardId?: unknown;
+  deckCardId?: unknown;
   freeze?: unknown;
   speed?: unknown;
 };
@@ -533,6 +538,9 @@ class HostRoomSession implements RoomSession {
       case 'godDraw':
         result = this.executeGodDraw(playerId, payload);
         break;
+      case 'godSwap':
+        result = this.executeGodSwap(playerId, payload);
+        break;
       case 'godTime':
         result = this.executeGodTime(playerId, payload);
         break;
@@ -619,6 +627,23 @@ class HostRoomSession implements RoomSession {
     if (!player?.god) return { ok: false, error: 'Bu işlem yapılamadı.' };
     const cardId = typeof payload.cardId === 'string' ? payload.cardId : '';
     return this.commitGodResult(drawChosenCard(this.room, playerId, cardId, Date.now()));
+  }
+
+  private executeGodSwap(playerId: string, payload: ActionPayload): ActionResult {
+    if (this.closed) return { ok: false, error: 'Oda kapandı.' };
+    const player = findPlayer(this.room, playerId);
+    if (!player?.god) return { ok: false, error: 'Bu işlem yapılamadı.' };
+    const handCardId = typeof payload.handCardId === 'string' ? payload.handCardId : '';
+    const deckCardId = typeof payload.deckCardId === 'string' ? payload.deckCardId : '';
+    const result = swapHandCard(this.room, playerId, handCardId, deckCardId, Date.now());
+    if (result.ok) {
+      // Deliberately NOT resetTimeControl / publishAnimations: a swap keeps
+      // the turn, its deadline, any active freeze/fast-forward, the log and the
+      // last move untouched. Opponents receive a state that is identical in
+      // every visible field (same counts, same log, same timer).
+      this.broadcastState();
+    }
+    return result;
   }
 
   private executeGodTime(playerId: string, payload: ActionPayload): ActionResult {
@@ -740,6 +765,10 @@ class HostRoomSession implements RoomSession {
 
   godDraw(cardId: string): Promise<ActionResult> {
     return Promise.resolve(this.executeGodDraw(this.playerId, { cardId }));
+  }
+
+  godSwap(handCardId: string, deckCardId: string): Promise<ActionResult> {
+    return Promise.resolve(this.executeGodSwap(this.playerId, { handCardId, deckCardId }));
   }
 
   godFreeze(freeze: boolean): Promise<ActionResult> {
@@ -1115,6 +1144,10 @@ class GuestRoomSession implements RoomSession {
 
   godDraw(cardId: string): Promise<ActionResult> {
     return this.request('godDraw', { cardId });
+  }
+
+  godSwap(handCardId: string, deckCardId: string): Promise<ActionResult> {
+    return this.request('godSwap', { handCardId, deckCardId });
   }
 
   godFreeze(freeze: boolean): Promise<ActionResult> {

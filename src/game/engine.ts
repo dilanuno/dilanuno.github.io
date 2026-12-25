@@ -738,6 +738,39 @@ export function drawChosenCard(room: RoomState, playerId: string, cardId: string
   return ok(events);
 }
 
+/**
+ * Secret Mancho-only ability: exchange one card in Mancho's hand with any card
+ * from the deck. Hand size, deck size, discard pile, turn order, timer, log
+ * and last move stay exactly the same, so the table looks untouched from the
+ * outside. It works at any moment of a round, no matter whose turn it is.
+ */
+export function swapHandCard(
+  room: RoomState,
+  playerId: string,
+  handCardId: string,
+  deckCardId: string,
+  now: number = Date.now(),
+): ActionResult {
+  if (room.phase !== 'playing') return fail('Oyun şu an oynanmıyor.');
+  const player = room.players.find((p) => p.id === playerId);
+  if (!player) return fail('Oyuncu bulunamadı.');
+  if (!player.god) return fail('Bu işlem yapılamadı.');
+  // While another player is using a Key reveal they can literally see Mancho's
+  // hand; swapping then would show a card changing, so it waits until the
+  // reveal ends. Nobody else is watching otherwise.
+  if (room.reveal && room.reveal.by !== playerId && room.reveal.until > now) {
+    return fail('Kartların şu an görünür; birazdan tekrar dene.');
+  }
+  const handIndex = player.hand.findIndex((card) => card.id === handCardId);
+  if (handIndex < 0) return fail('Bu kart elinde yok.');
+  const deckIndex = room.deck.findIndex((card) => card.id === deckCardId);
+  if (deckIndex < 0) return fail('Bu kart destede yok.');
+  const deckCard = room.deck[deckIndex];
+  room.deck[deckIndex] = player.hand[handIndex];
+  player.hand[handIndex] = deckCard;
+  return ok([]);
+}
+
 function autoPriority(card: Card, activeColor: CardColor, handSize: number, smallestOpponentHand: number): number {
   // Automatic play favours action cards: they remove a card, skip an opponent
   // (or keep the turn in a two-player game) and keep the hand moving towards zero.

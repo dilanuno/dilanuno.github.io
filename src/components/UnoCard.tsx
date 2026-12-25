@@ -1,7 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { COLOR_HOUSES } from '../game/constants';
 import type { Card } from '../game/types';
-import { DobbyArt, HogwartsScene, HouseCrest, KeyArt, VoldemortArt } from './Art';
+import {
+  DobbyArt,
+  HogwartsScene,
+  HouseCardEmblem,
+  HouseCardFrame,
+  HouseCardPattern,
+  KeyArt,
+  VoldemortArt,
+} from './Art';
 
 export function SkipGlyph({ className = '' }: { className?: string }) {
   return (
@@ -162,13 +170,20 @@ function Corner({ card, position, dark = false }: { card: Card; position: 'tl' |
 function ColorCardFace({ card }: { card: Card }) {
   const isNumber = card.type === 'number';
   const house = COLOR_HOUSES[card.color ?? 'red'];
+  // Every card glints at its own moment so a hand of cards shimmers naturally.
+  const glintDelay = -((card.id.split('').reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 64) / 10);
   return (
     <>
       <div className={`card-face__inner card-face__inner--${house}`}>
-        <div className={`card-house-pattern card-house-pattern--${house}`} />
+        <HouseCardPattern house={house} />
         <div className="card-face__sheen" />
-        <HouseCrest house={house} className="card-house-ornament card-house-ornament--tr" />
-        <HouseCrest house={house} className="card-house-ornament card-house-ornament--bl" />
+        <HouseCardFrame house={house} />
+        <div className="card-house-ornament card-house-ornament--tr">
+          <HouseCardEmblem house={house} />
+        </div>
+        <div className="card-house-ornament card-house-ornament--bl">
+          <HouseCardEmblem house={house} />
+        </div>
         <Corner card={card} position="tl" />
         <Corner card={card} position="br" />
         <div className="card-oval">
@@ -179,6 +194,7 @@ function ColorCardFace({ card }: { card: Card }) {
             {card.type === 'draw2' && <span className="card-action-text">+2</span>}
           </div>
         </div>
+        <div className="card-house-glint" style={{ '--glint-delay': `${glintDelay.toFixed(1)}s` } as CSSProperties} />
       </div>
     </>
   );

@@ -81,6 +81,7 @@ export interface GameScreenProps {
   onDraw: () => Promise<ActionResult>;
   onRestart: () => Promise<ActionResult>;
   onGodDraw: (cardId: string) => Promise<ActionResult>;
+  onGodSwap: (handCardId: string, deckCardId: string) => Promise<ActionResult>;
   onGodFreeze: (freeze: boolean) => Promise<ActionResult>;
   onGodSpeed: (speed: 1 | 2 | 3) => Promise<ActionResult>;
   notify: (message: string, tone?: 'info' | 'success' | 'error' | 'magic') => void;
@@ -951,31 +952,101 @@ function TableFlight({ event, onDone }: { event: FlightEvent; onDone: () => void
 function GodControls({
   state,
   onGodDraw,
+  onGodSwap,
   onGodFreeze,
   onGodSpeed,
 }: {
   state: PublicState;
   onGodDraw: (cardId: string) => Promise<ActionResult>;
+  onGodSwap: (handCardId: string, deckCardId: string) => Promise<ActionResult>;
   onGodFreeze: (freeze: boolean) => Promise<ActionResult>;
   onGodSpeed: (speed: 1 | 2 | 3) => Promise<ActionResult>;
 }) {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<'draw' | 'swap'>('draw');
   const [busy, setBusy] = useState(false);
+  const [handPick, setHandPick] = useState<string | null>(null);
+  const [deckPick, setDeckPick] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const isMyTurn = state.phase === 'playing' && state.currentId === state.you;
   // Shown in real deck order (top card last) so the picker reflects the engine.
   const deck = state.godDeck ?? [];
+  const myHand = state.players.find((player) => player.id === state.you)?.hand ?? [];
   const frozen = isMyTurn && state.godTime?.mode === 'frozen';
   const speed = isMyTurn && state.godTime?.mode === 'fast' ? state.godTime.speed : 1;
+  const pickedHand = handPick && myHand.some((card) => card.id === handPick) ? handPick : null;
+  const pickedDeck = deckPick && deck.some((card) => card.id === deckPick) ? deckPick : null;
+
+  const resetPicks = () => {
+    setHandPick(null);
+    setDeckPick(null);
+    setError(null);
+  };
+
+  const toggleOpen = () => {
+    if (open) resetPicks();
+    setOpen(!open);
+  };
+
+  const switchMode = (next: 'draw' | 'swap') => {
+    if (next === mode) return;
+    setMode(next);
+    resetPicks();
+  };
 
   const pickCard = async (cardId: string) => {
     if (busy || !isMyTurn) return;
     setBusy(true);
+    setError(null);
     try {
       const result = await onGodDraw(cardId);
-      if (result.ok) setOpen(false);
+      if (result.ok) {
+        setOpen(false);
+        resetPicks();
+      } else {
+        setError(result.error ?? 'Kart çekilemedi.');
+      }
     } finally {
       setBusy(false);
     }
+  };
+
+  // The hand card and deck card simply trade places. No turn is consumed, so
+  // this works even while the opponent is thinking or while time is frozen.
+  const swap = async (handCardId: string, deckCardId: string) => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await onGodSwap(handCardId, deckCardId);
+      setHandPick(null);
+      setDeckPick(null);
+      if (!result.ok) setError(result.error ?? 'Kart değiştirilemedi.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clickHand = (cardId: string) => {
+    if (busy) return;
+    if (pickedDeck) {
+      void swap(cardId, pickedDeck);
+      return;
+    }
+    setError(null);
+    setDeckPick(null);
+    setHandPick((current) => (current === cardId ? null : cardId));
+  };
+
+  const clickDeckForSwap = (cardId: string) => {
+    if (busy) return;
+    if (pickedHand) {
+      void swap(pickedHand, cardId);
+      return;
+    }
+    setError(null);
+    setHandPick(null);
+    setDeckPick((current) => (current === cardId ? null : cardId));
   };
 
   const toggleFreeze = async () => {
@@ -998,6 +1069,15 @@ function GodControls({
       setBusy(false);
     }
   };
+
+  const swapStatus =
+    pickedHand && pickedDeck
+      ? 'Kartlar yer değiştiriyor…'
+      : pickedHand
+        ? 'Şimdi desteden değiştirmek istediğin karta dokun.'
+        : pickedDeck
+          ? 'Şimdi elinden değiştirmek istediğin karta dokun.'
+          : 'Önce elinden bir kart, sonra desteden bir kart seç.';
 
   return (
     <div className="god-dock">
@@ -1027,28 +1107,101 @@ function GodControls({
             </button>
             <span className="god-deck-count">{deck.length}</span>
           </div>
-          <div className="god-deck-grid">
-            {deck.map((card) => (
-              <button
-                key={card.id}
-                type="button"
-                className="god-deck-card"
-                data-card-id={card.id}
-                onClick={() => void pickCard(card.id)}
-                disabled={!isMyTurn || busy}
-                aria-label={cardLabel(card)}
-                title={cardLabel(card)}
-              >
-                <UnoCard card={card} style={{ '--cw': '50px' }} />
-              </button>
-            ))}
+
+          <div className="god-tabs" role="tablist" aria-label="Gizli işlem">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'draw'}
+              className={`god-tab ${mode === 'draw' ? 'is-active' : ''}`}
+              onClick={() => switchMode('draw')}
+            >
+              Desteden Çek
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'swap'}
+              className={`god-tab ${mode === 'swap' ? 'is-active' : ''}`}
+              onClick={() => switchMode('swap')}
+            >
+              Kart Değiştir
+            </button>
           </div>
+
+          {mode === 'draw' ? (
+            <>
+              <p className="god-hint">
+                {error ??
+                  (isMyTurn
+                    ? 'Desteden istediğin kartı çek; sıra karşıya geçer.'
+                    : 'Sıra sende değil; kart çekmek için sıranı bekle.')}
+              </p>
+              <div className="god-deck-grid">
+                {deck.map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className="god-deck-card"
+                    data-card-id={card.id}
+                    onClick={() => void pickCard(card.id)}
+                    disabled={!isMyTurn || busy}
+                    aria-label={cardLabel(card)}
+                    title={cardLabel(card)}
+                  >
+                    <UnoCard card={card} style={{ '--cw': '50px' }} />
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="god-hint">Elindeki bir kartla destedeki bir kartı değiştir. Sıra beklemezsin.</p>
+              <span className="god-section-label">Elindeki kart</span>
+              <div className="god-hand-row">
+                {myHand.map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className={`god-deck-card god-hand-card ${pickedHand === card.id ? 'is-picked' : ''}`}
+                    data-hand-card-id={card.id}
+                    onClick={() => clickHand(card.id)}
+                    disabled={busy}
+                    aria-label={`Elindeki ${cardLabel(card)}`}
+                    aria-pressed={pickedHand === card.id}
+                    title={cardLabel(card)}
+                  >
+                    <UnoCard card={card} style={{ '--cw': '50px' }} />
+                  </button>
+                ))}
+              </div>
+              <span className="god-section-label">Destedeki kart</span>
+              <div className="god-deck-grid god-deck-grid--swap">
+                {deck.map((card) => (
+                  <button
+                    key={card.id}
+                    type="button"
+                    className={`god-deck-card god-deck-card--swap ${pickedDeck === card.id ? 'is-picked' : ''}`}
+                    data-card-id={card.id}
+                    onClick={() => clickDeckForSwap(card.id)}
+                    disabled={busy}
+                    aria-label={`Destedeki ${cardLabel(card)}`}
+                    aria-pressed={pickedDeck === card.id}
+                    title={cardLabel(card)}
+                  >
+                    <UnoCard card={card} style={{ '--cw': '50px' }} />
+                  </button>
+                ))}
+              </div>
+              <p className={`god-hint god-swap-status ${error ? 'is-error' : ''}`}>{error ?? swapStatus}</p>
+            </>
+          )}
         </div>
       )}
       <button
         type="button"
         className={`god-toggle ${open ? 'is-open' : ''}`}
-        onClick={() => setOpen((value) => !value)}
+        onClick={toggleOpen}
         aria-label="Gizli kontroller"
         aria-expanded={open}
         title="✦"
@@ -1077,6 +1230,7 @@ export function GameScreen({
   onDraw,
   onRestart,
   onGodDraw,
+  onGodSwap,
   onGodFreeze,
   onGodSpeed,
   notify,
@@ -1582,7 +1736,13 @@ export function GameScreen({
       />
 
       {state.godMode && state.phase === 'playing' && (
-        <GodControls state={state} onGodDraw={onGodDraw} onGodFreeze={onGodFreeze} onGodSpeed={onGodSpeed} />
+        <GodControls
+          state={state}
+          onGodDraw={onGodDraw}
+          onGodSwap={onGodSwap}
+          onGodFreeze={onGodFreeze}
+          onGodSpeed={onGodSpeed}
+        />
       )}
 
       {flights.map((flight) => (

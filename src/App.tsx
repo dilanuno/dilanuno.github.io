@@ -280,6 +280,12 @@ export default function App() {
     return session.godDraw(cardId);
   };
 
+  const handleGodSwap = async (handCardId: string, deckCardId: string) => {
+    const session = sessionRef.current;
+    if (!session) return { ok: false, error: 'Oda bulunamadı.' };
+    return session.godSwap(handCardId, deckCardId);
+  };
+
   const handleGodFreeze = async (freeze: boolean) => {
     const session = sessionRef.current;
     if (!session) return { ok: false, error: 'Oda bulunamadı.' };
@@ -371,6 +377,7 @@ export default function App() {
         onDraw={handleDraw}
         onRestart={handleRestart}
         onGodDraw={handleGodDraw}
+        onGodSwap={handleGodSwap}
         onGodFreeze={handleGodFreeze}
         onGodSpeed={handleGodSpeed}
         notify={notify}

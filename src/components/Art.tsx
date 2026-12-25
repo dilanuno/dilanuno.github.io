@@ -986,6 +986,222 @@ export function HouseCrest({ house, className = '' }: { house: HouseId; classNam
 }
 
 // ---------------------------------------------------------------------------
+// Card ornaments: every classic UNO colour carries the full heraldry of its
+// Hogwarts house — an engraved tartan / scale / honeycomb / lattice pattern,
+// an ornate double frame, and two large animated corner medallions (halo,
+// sunburst rays, acanthus scrolls, ribbon banner and twinkling stars around
+// the shield).
+// ---------------------------------------------------------------------------
+
+const HOUSE_DECOR: Record<HouseId, { ink: string; accent: string; glow: string; deep: string; pale: string }> = {
+  gryffindor: { ink: '#a51d2b', accent: '#c9962f', glow: '#ffd77a', deep: '#6d1220', pale: '#fff3d6' },
+  slytherin: { ink: '#17694a', accent: '#7eb59e', glow: '#9ff0cf', deep: '#0d4531', pale: '#f0fff8' },
+  hufflepuff: { ink: '#a8780a', accent: '#3a3128', glow: '#ffe08a', deep: '#5f4707', pale: '#fff8df' },
+  ravenclaw: { ink: '#27539c', accent: '#b07a3c', glow: '#a9c4ff', deep: '#183a72', pale: '#f4f8ff' },
+};
+
+/** Engraved background pattern: woven tartan, serpent scales, honeycomb or star lattice. */
+export function HouseCardPattern({ house, className = '' }: { house: HouseId; className?: string }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const c = HOUSE_DECOR[house];
+  const pid = `${uid}-pat`;
+  return (
+    <svg
+      className={`card-house-pattern card-house-pattern--${house} ${className}`}
+      viewBox="0 0 100 150"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <defs>
+        {house === 'gryffindor' && (
+          <pattern id={pid} width="36" height="36" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <path d="M0 0 H36 M0 0 V36" stroke={c.ink} strokeWidth="2" opacity="0.13" />
+            <path d="M6 0 V36 M0 6 H36" stroke={c.accent} strokeWidth="0.8" opacity="0.42" />
+            <path d="M10 0 V36 M0 10 H36" stroke={c.ink} strokeWidth="0.5" opacity="0.2" />
+            <circle cx="18" cy="18" r="8.2" fill="none" stroke={c.accent} strokeWidth="0.7" strokeDasharray="1.5 2.2" opacity="0.42" />
+            <path d="M18 10.5 L20.2 15.8 L25.5 18 L20.2 20.2 L18 25.5 L15.8 20.2 L10.5 18 L15.8 15.8 Z" fill={c.accent} opacity="0.5" />
+            <circle cx="18" cy="18" r="1.6" fill={c.ink} opacity="0.5" />
+            <path d="M0 13.5 l2 2 l-2 2 l-2 -2 Z M36 31.5 l-2 -2 l2 -2 l2 2 Z" fill={c.ink} opacity="0.3" />
+          </pattern>
+        )}
+        {house === 'slytherin' && (
+          <pattern id={pid} width="32" height="24" patternUnits="userSpaceOnUse">
+            <path d="M0 7 C5 1 11 1 16 7 C21 13 27 13 32 7" fill="none" stroke={c.ink} strokeWidth="1.5" opacity="0.24" />
+            <path d="M0 19 C5 13 11 13 16 19 C21 25 27 25 32 19" fill="none" stroke={c.ink} strokeWidth="1.5" opacity="0.24" />
+            <path d="M0 9.6 C5 3.6 11 3.6 16 9.6 C21 15.6 27 15.6 32 9.6" fill="none" stroke={c.accent} strokeWidth="0.55" opacity="0.5" />
+            <path d="M0 21.6 C5 15.6 11 15.6 16 21.6 C21 27.6 27 27.6 32 21.6" fill="none" stroke={c.accent} strokeWidth="0.55" opacity="0.35" />
+            <path d="M8 1 L11 4 L8 7 L5 4 Z M24 13 L27 16 L24 19 L21 16 Z" fill={c.accent} opacity="0.48" />
+            <circle cx="16" cy="1" r="1.2" fill={c.ink} opacity="0.4" />
+            <circle cx="0" cy="13" r="1.2" fill={c.ink} opacity="0.4" />
+            <circle cx="16" cy="13" r="1.5" fill={c.ink} opacity="0.35" />
+          </pattern>
+        )}
+        {house === 'hufflepuff' && (
+          <pattern id={pid} width="30" height="26" patternUnits="userSpaceOnUse">
+            <path d="M0 13 L15 0 L30 13 L15 26 Z" fill="none" stroke={c.ink} strokeWidth="1.35" opacity="0.32" />
+            <path d="M15 1.2 L28.7 13 L15 24.8 L1.3 13 Z" fill="none" stroke={c.accent} strokeWidth="0.55" opacity="0.34" />
+            <path d="M15 6 L20 13 L15 20 L10 13 Z" fill={c.ink} opacity="0.42" />
+            <path d="M15 9 L17.2 13 L15 17 L12.8 13 Z" fill={c.pale} opacity="0.92" />
+            <circle cx="0" cy="0" r="2.3" fill={c.accent} opacity="0.36" />
+            <circle cx="30" cy="0" r="2.3" fill={c.accent} opacity="0.36" />
+            <circle cx="0" cy="26" r="2.3" fill={c.accent} opacity="0.36" />
+            <circle cx="30" cy="26" r="2.3" fill={c.accent} opacity="0.36" />
+            <circle cx="15" cy="13" r="1.1" fill={c.pale} opacity="0.95" />
+          </pattern>
+        )}
+        {house === 'ravenclaw' && (
+          <pattern id={pid} width="28" height="28" patternUnits="userSpaceOnUse">
+            <rect x="1.4" y="1.4" width="25.2" height="25.2" rx="3.2" fill="none" stroke={c.ink} strokeWidth="1.25" opacity="0.32" />
+            <rect x="6.2" y="6.2" width="15.6" height="15.6" rx="2" fill="none" stroke={c.ink} strokeWidth="0.6" opacity="0.28" />
+            <rect x="6.6" y="6.6" width="14.8" height="14.8" rx="1.6" fill="none" stroke={c.accent} strokeWidth="0.75" opacity="0.5" transform="rotate(45 14 14)" />
+            <path d="M14 7.3 L15.9 12.1 L20.7 14 L15.9 15.9 L14 20.7 L12.1 15.9 L7.3 14 L12.1 12.1 Z" fill={c.accent} opacity="0.52" />
+            <circle cx="14" cy="14" r="1.5" fill={c.pale} opacity="0.95" />
+            <path d="M0 14 H3 M25 14 H28 M14 0 V3 M14 25 V28" stroke={c.ink} strokeWidth="0.8" opacity="0.32" />
+            <circle cx="1.4" cy="1.4" r="1.4" fill={c.ink} opacity="0.32" />
+            <circle cx="26.6" cy="26.6" r="1.4" fill={c.ink} opacity="0.32" />
+          </pattern>
+        )}
+      </defs>
+      <rect width="100" height="150" fill={`url(#${pid})`} />
+    </svg>
+  );
+}
+
+/** Double filigree frame with scalloped corners and gem studs. */
+export function HouseCardFrame({ house, className = '' }: { house: HouseId; className?: string }) {
+  const c = HOUSE_DECOR[house];
+  return (
+    <svg
+      className={`card-house-frame card-house-frame--${house} ${className}`}
+      viewBox="0 0 100 150"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <rect x="3.2" y="3.2" width="93.6" height="143.6" rx="8.6" fill="none" stroke={c.ink} strokeWidth="1.3" opacity="0.55" />
+      <rect x="5.6" y="5.6" width="88.8" height="138.8" rx="7" fill="none" stroke={c.accent} strokeWidth="0.55" opacity="0.65" />
+      <g fill="none" stroke={c.accent} strokeWidth="0.85" strokeLinecap="round" opacity="0.9">
+        <path d="M8.2 16.5 C8.2 11.2 11.2 8.2 16.5 8.2" />
+        <path d="M8.2 22.2 C8.2 18.4 10.6 16 14.4 16" opacity="0.65" />
+        <path d="M91.8 16.5 C91.8 11.2 88.8 8.2 83.5 8.2" />
+        <path d="M91.8 22.2 C91.8 18.4 89.4 16 85.6 16" opacity="0.65" />
+        <path d="M8.2 133.5 C8.2 138.8 11.2 141.8 16.5 141.8" />
+        <path d="M8.2 127.8 C8.2 131.6 10.6 134 14.4 134" opacity="0.65" />
+        <path d="M91.8 133.5 C91.8 138.8 88.8 141.8 83.5 141.8" />
+        <path d="M91.8 127.8 C91.8 131.6 89.4 134 85.6 134" opacity="0.65" />
+      </g>
+      <path d="M50 4.6 L53 8.6 L50 12.6 L47 8.6 Z M50 137.4 L53 141.4 L50 145.4 L47 141.4 Z" fill={c.accent} stroke={c.ink} strokeWidth="0.45" />
+      <circle cx="50" cy="8.6" r="0.95" fill={c.pale} />
+      <circle cx="50" cy="141.4" r="0.95" fill={c.pale} />
+      <path d="M4.6 75 l2.4 -2.4 l2.4 2.4 l-2.4 2.4 Z M95.4 75 l-2.4 -2.4 l-2.4 2.4 l2.4 2.4 Z" fill={c.accent} opacity="0.78" />
+    </svg>
+  );
+}
+
+/**
+ * Large decorative corner medallion: glowing halo, rotating sunburst, crown
+ * gem, mirrored acanthus scrolls, ribbon banner with studs and four twinkling
+ * stars around the house shield. Sized in cqw by its parent ornament wrapper.
+ */
+export function HouseCardEmblem({ house, className = '' }: { house: HouseId; className?: string }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const info = HOUSES.find((item) => item.id === house) ?? HOUSES[0];
+  const c = HOUSE_DECOR[house];
+  const g = (name: string) => `${uid}-${name}`;
+  const rays = Array.from({ length: 14 }, (_, i) => {
+    const angle = ((i * 360) / 14) * (Math.PI / 180);
+    const long = i % 2 === 0;
+    const r1 = long ? 43 : 47;
+    const r2 = long ? 59 : 54;
+    return {
+      x1: 60 + Math.cos(angle) * r1,
+      y1: 66 + Math.sin(angle) * r1,
+      x2: 60 + Math.cos(angle) * r2,
+      y2: 66 + Math.sin(angle) * r2,
+      long,
+    };
+  });
+  const scroll = (
+    <>
+      <path d="M31 37 C22 28 8 32 7 43 C6.2 52 15 56 20.5 50.5 C25 46 20 39.5 14.5 43.5 C12 45.5 12.5 49 15 49.5" />
+      <path d="M8 59 C3 66 5 76 13 79 C20 81.5 25 76 22 71.5 C19.5 68 14.5 70 15 74" />
+      <path d="M30 87 C22 96 10 98 5 91 C2 86 5 82 9 84" />
+      <path d="M24 30 C20 24 23 18 29 17 C33 16.5 35 20 32.5 22.5" opacity="0.8" />
+    </>
+  );
+  return (
+    <div className={`house-emblem house-emblem--${house} ${className}`} aria-hidden="true">
+      <svg className="house-emblem__art" viewBox="0 0 120 140">
+        <defs>
+          <radialGradient id={g('halo')} cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stopColor={c.glow} stopOpacity="0.74" />
+            <stop offset="0.5" stopColor={info.primary} stopOpacity="0.36" />
+            <stop offset="1" stopColor={info.primary} stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id={g('gold')} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fff5d6" />
+            <stop offset="0.42" stopColor={info.secondary} />
+            <stop offset="1" stopColor={c.accent} />
+          </linearGradient>
+          <linearGradient id={g('ribbon')} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={info.primary} />
+            <stop offset="1" stopColor={c.deep} />
+          </linearGradient>
+        </defs>
+
+        <circle className="house-emblem__halo" cx="60" cy="64" r="60" fill={`url(#${g('halo')})`} />
+
+        <g className="house-emblem__rays" stroke={c.accent} strokeWidth="1.5" strokeLinecap="round" opacity="0.72">
+          {rays.map((r, i) => (
+            <line key={i} x1={r.x1} y1={r.y1} x2={r.x2} y2={r.y2} opacity={r.long ? 0.9 : 0.55} />
+          ))}
+        </g>
+
+        {/* crown crest above the shield */}
+        <g className="house-emblem__crown" fill="none" stroke={`url(#${g('gold')})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M34 22 C42 14 52 12 60 19 C68 12 78 14 86 22" opacity="0.92" />
+          <path d="M42 24 C47 19 53 18 58 22 M78 24 C73 19 67 18 62 22" opacity="0.72" />
+        </g>
+        <path className="house-emblem__gem" d="M60 4 L65 13 L60 22 L55 13 Z" fill={`url(#${g('gold')})`} stroke={c.deep} strokeWidth="0.9" />
+        <path d="M60 8 L62 13 L60 18 L58 13 Z" fill="#fff8e3" opacity="0.9" />
+
+        {/* mirrored acanthus scrolls hugging the shield */}
+        <g className="house-emblem__flourish" fill="none" stroke={`url(#${g('gold')})`} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          {scroll}
+        </g>
+        <g className="house-emblem__flourish" fill="none" stroke={`url(#${g('gold')})`} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" transform="translate(120 0) scale(-1 1)">
+          {scroll}
+        </g>
+
+        {/* ribbon banner with studs under the shield */}
+        <g className="house-emblem__ribbon">
+          <path d="M26 101 L20 106 L24 119 L32 118 Z" fill={c.deep} stroke={`url(#${g('gold')})`} strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M94 101 L100 106 L96 119 L88 118 Z" fill={c.deep} stroke={`url(#${g('gold')})`} strokeWidth="1.4" strokeLinejoin="round" />
+          <path d="M22 99 C35 107 48 108 60 102 C72 108 85 107 98 99 L94 115 C84 124 72 121 60 113 C48 121 36 124 26 115 Z" fill={`url(#${g('ribbon')})`} stroke={`url(#${g('gold')})`} strokeWidth="2.2" strokeLinejoin="round" />
+          <path d="M31 108 C41 113 51 113 60 108 C69 113 79 113 89 108" fill="none" stroke={info.secondary} strokeWidth="1.1" opacity="0.8" />
+          <circle cx="48" cy="116" r="1.7" fill="#fff4d2" opacity="0.92" />
+          <circle cx="60" cy="119" r="2.1" fill="#fff4d2" opacity="0.96" />
+          <circle cx="72" cy="116" r="1.7" fill="#fff4d2" opacity="0.92" />
+        </g>
+
+        {/* twinkling stars and floating sparks */}
+        <g className="house-emblem__stars" fill="#fff3cf">
+          <path className="house-emblem__star house-emblem__star--1" d="M15 18 L17 24 L23 26 L17 28 L15 34 L13 28 L7 26 L13 24 Z" />
+          <path className="house-emblem__star house-emblem__star--2" d="M104 30 L105.6 34.4 L110 36 L105.6 37.6 L104 42 L102.4 37.6 L98 36 L102.4 34.4 Z" />
+          <path className="house-emblem__star house-emblem__star--3" d="M108 78 L109.3 81.7 L113 83 L109.3 84.3 L108 88 L106.7 84.3 L103 83 L106.7 81.7 Z" />
+          <path className="house-emblem__star house-emblem__star--4" d="M12 96 L13.3 99.7 L17 101 L13.3 102.3 L12 106 L10.7 102.3 L7 101 L10.7 99.7 Z" />
+          <circle className="house-emblem__spark house-emblem__spark--1" cx="28" cy="8" r="1.8" />
+          <circle className="house-emblem__spark house-emblem__spark--2" cx="94" cy="56" r="1.5" />
+          <circle className="house-emblem__spark house-emblem__spark--3" cx="34" cy="128" r="1.4" />
+        </g>
+      </svg>
+      <div className="house-emblem__crest">
+        <HouseCrest house={house} />
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Dobby card artwork: an original fan-art house-elf snapping his fingers.
 // ---------------------------------------------------------------------------
 

@@ -14,6 +14,7 @@ import {
   playableCards,
   removePlayer,
   startRound,
+  swapHandCard,
   topCard,
 } from './engine';
 import { COLOR_HOUSES, HOUSES, isGodName, sanitizeProfile } from './constants';
@@ -1388,6 +1389,120 @@ describe('hidden "Mancho" god mode', () => {
     expect(room.deck.map((c) => c.id)).toEqual(['d-green', 'd-top']);
     expect(room.players[room.currentIndex].id).toBe(dilan.id); // Dilan still has red 8 and moves next
     expect(room.turnDeadline).toBe(playTime + 500 + 15_000);
+  });
+
+  it('lets Mancho swap a hand card with any deck card at any time with zero visible change for the opponent', () => {
+    const { room } = createRoom('ABC123', { name: 'Mancho', avatar: 'slytherin', accent: '#8ee6c0' }, NOW);
+    addPlayer(room, profiles[0], NOW);
+    startRound(room, room.hostId, NOW);
+    controlled(room, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      current: 1, // Dilan's turn: swapping must never require Mancho's turn
+      hands: [
+        [card('m-blue', 'number', 'blue', '1'), card('m-red', 'number', 'red', '9')],
+        [card('d-red', 'number', 'red', '2'), card('d-blue', 'number', 'blue', '3')],
+      ],
+      deck: [
+        card('dk-green', 'number', 'green', '4'),
+        card('dk-voldemort', 'voldemort', null),
+        card('dk-hogwarts', 'hogwarts', null),
+      ],
+    });
+    const [mancho, dilan] = room.players;
+    room.turnDeadline = NOW + 9_000;
+    const before = getPublicState(room, dilan.id, NOW + 100);
+    const beforeMancho = getPublicState(room, mancho.id, NOW + 100);
+    const logBefore = room.log.length;
+    const moveBefore = room.lastMove;
+
+    const res = swapHandCard(room, mancho.id, 'm-blue', 'dk-voldemort', NOW + 200);
+    expect(res.ok).toBe(true);
+    expect(res.animations ?? []).toEqual([]);
+    // Cards trade places in the exact same hand slot / deck slot.
+    expect(mancho.hand.map((c) => c.id)).toEqual(['dk-voldemort', 'm-red']);
+    expect(room.deck.map((c) => c.id)).toEqual(['dk-green', 'm-blue', 'dk-hogwarts']);
+    // Hand size, deck size, discard, turn, deadline, log and last move are untouched.
+    expect(mancho.hand).toHaveLength(2);
+    expect(room.deck).toHaveLength(3);
+    expect(room.players[room.currentIndex].id).toBe(dilan.id);
+    expect(room.turnDeadline).toBe(NOW + 9_000);
+    expect(room.discard.map((c) => c.id)).toEqual(['t']);
+    expect(room.log).toHaveLength(logBefore);
+    expect(room.lastMove).toBe(moveBefore);
+
+    // The opponent's complete public snapshot (apart from the clock) is identical.
+    const after = getPublicState(room, dilan.id, NOW + 200);
+    expect({ ...after, serverNow: 0 }).toEqual({ ...before, serverNow: 0 });
+    expect(after.godMode).toBeUndefined();
+    expect(after.godDeck).toBeUndefined();
+    expect(after.godTime).toBeUndefined();
+    expect(JSON.stringify(after)).not.toContain('dk-voldemort');
+    // The counts visible to both players never move (the session attaches the
+    // updated secret deck to Mancho's own copy of this snapshot).
+    const afterMancho = getPublicState(room, mancho.id, NOW + 200);
+    expect(afterMancho.deckCount).toBe(beforeMancho.deckCount);
+    expect(afterMancho.players[0].cardCount).toBe(beforeMancho.players[0].cardCount);
+    expect(afterMancho.players[0].hand?.map((c) => c.id)).toEqual(['dk-voldemort', 'm-red']);
+
+    // Swapping can be chained freely without consuming the turn.
+    const second = swapHandCard(room, mancho.id, 'm-red', 'dk-hogwarts', NOW + 300);
+    expect(second.ok).toBe(true);
+    expect(mancho.hand.map((c) => c.id)).toEqual(['dk-voldemort', 'dk-hogwarts']);
+    expect(room.deck.map((c) => c.id)).toEqual(['dk-green', 'm-blue', 'm-red']);
+    expect(room.players[room.currentIndex].id).toBe(dilan.id);
+  });
+
+  it('rejects swaps from non-god players, for missing cards, and while an opponent is watching Mancho\'s hand', () => {
+    const { room } = createRoom('ABC123', { name: 'Mancho', avatar: 'slytherin', accent: '#8ee6c0' }, NOW);
+    addPlayer(room, profiles[0], NOW);
+    startRound(room, room.hostId, NOW);
+    controlled(room, NOW, {
+      top: card('t', 'number', 'red', '5'),
+      color: 'red',
+      current: 0,
+      hands: [[card('m-blue', 'number', 'blue', '1'), card('m-red', 'number', 'red', '9')], [card('d-red', 'number', 'red', '2')]],
+      deck: [card('dk-green', 'number', 'green', '4'), card('dk-hogwarts', 'hogwarts', null)],
+    });
+    const [mancho, dilan] = room.players;
+
+    // Non-god players can never use it, even on their own turn.
+    room.currentIndex = 1;
+    expect(swapHandCard(room, dilan.id, 'd-red', 'dk-green', NOW).ok).toBe(false);
+    expect(room.players[1].hand.map((c) => c.id)).toEqual(['d-red']);
+    expect(room.deck.map((c) => c.id)).toEqual(['dk-green', 'dk-hogwarts']);
+    room.currentIndex = 0;
+
+    // Unknown cards are rejected and nothing moves.
+    expect(swapHandCard(room, mancho.id, 'nope', 'dk-green', NOW).ok).toBe(false);
+    expect(swapHandCard(room, mancho.id, 'm-blue', 'nope', NOW).ok).toBe(false);
+    expect(mancho.hand.map((c) => c.id)).toEqual(['m-blue', 'm-red']);
+    expect(room.deck.map((c) => c.id)).toEqual(['dk-green', 'dk-hogwarts']);
+
+    // Dilan is using a Key reveal, so he can literally see Mancho's hand: swapping waits.
+    room.reveal = { by: dilan.id, byName: dilan.name, until: NOW + 10_000 };
+    const blocked = swapHandCard(room, mancho.id, 'm-blue', 'dk-hogwarts', NOW + 500);
+    expect(blocked.ok).toBe(false);
+    expect(mancho.hand.map((c) => c.id)).toEqual(['m-blue', 'm-red']);
+    expect(room.deck.map((c) => c.id)).toEqual(['dk-green', 'dk-hogwarts']);
+    expect(getPublicState(room, dilan.id, NOW + 500).players[0].hand?.map((c) => c.id)).toEqual(['m-blue', 'm-red']);
+
+    // Once the reveal expires the swap works again.
+    const allowed = swapHandCard(room, mancho.id, 'm-blue', 'dk-hogwarts', NOW + 10_001);
+    expect(allowed.ok).toBe(true);
+    expect(mancho.hand.map((c) => c.id)).toEqual(['dk-hogwarts', 'm-red']);
+    expect(room.deck.map((c) => c.id)).toEqual(['dk-green', 'm-blue']);
+
+    // Mancho's own Key reveal never shows his hand to others, so it does not block swaps.
+    room.reveal = { by: mancho.id, byName: mancho.name, until: NOW + 20_000 };
+    const ownReveal = swapHandCard(room, mancho.id, 'm-red', 'dk-green', NOW + 10_500);
+    expect(ownReveal.ok).toBe(true);
+    expect(mancho.hand.map((c) => c.id)).toEqual(['dk-hogwarts', 'dk-green']);
+    expect(room.deck.map((c) => c.id)).toEqual(['m-red', 'm-blue']);
+
+    // A finished round refuses swaps.
+    room.phase = 'finished';
+    expect(swapHandCard(room, mancho.id, 'dk-green', 'm-red', NOW + 11_000).ok).toBe(false);
   });
 });
 

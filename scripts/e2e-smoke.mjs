@@ -203,6 +203,48 @@ try {
     houseOrnaments.red === 1 && houseOrnaments.blue === 1 && houseOrnaments.patterns >= 2,
     JSON.stringify(houseOrnaments),
   );
+  const emblemDetail = await host.evaluate(() => {
+    const card = document.querySelector('.hand-card .uno-card.card-color-red');
+    const inner = card?.querySelector('.card-face__inner--gryffindor');
+    const emblem = card?.querySelector('.card-house-ornament--tr');
+    if (!card || !inner || !emblem) return null;
+    const cr = card.getBoundingClientRect();
+    const er = emblem.getBoundingClientRect();
+    return {
+      ratioW: Number((er.width / cr.width).toFixed(3)),
+      ratioH: Number((er.height / cr.height).toFixed(3)),
+      crests: card.querySelectorAll('.house-emblem__crest .house-crest').length,
+      emblems: card.querySelectorAll('.card-house-ornament .house-emblem').length,
+      stars: card.querySelectorAll('.house-emblem__star').length,
+      rays: card.querySelectorAll('.house-emblem__rays line').length,
+      scrolls: card.querySelectorAll('.house-emblem__flourish path').length,
+      ribbons: card.querySelectorAll('.house-emblem__ribbon').length,
+      gem: card.querySelectorAll('.house-emblem__gem').length,
+      frames: inner.querySelectorAll('.card-house-frame rect').length,
+      patternShapes: inner.querySelectorAll('.card-house-pattern defs pattern > *').length,
+      glint: inner.querySelectorAll('.card-house-glint').length,
+      animated: getComputedStyle(card.querySelector('.house-emblem')).animationName,
+    };
+  });
+  check(
+    'House medallions are large, detailed and animated (shield, halo, rays, scrolls, ribbon, stars, filigree frame, engraved pattern, glint)',
+    emblemDetail &&
+      emblemDetail.ratioW >= 0.24 &&
+      emblemDetail.ratioH >= 0.18 &&
+      emblemDetail.crests === 2 &&
+      emblemDetail.emblems === 2 &&
+      emblemDetail.stars === 8 &&
+      emblemDetail.rays === 28 &&
+      emblemDetail.scrolls === 16 &&
+      emblemDetail.ribbons === 2 &&
+      emblemDetail.gem === 2 &&
+      emblemDetail.frames === 2 &&
+      emblemDetail.patternShapes >= 5 &&
+      emblemDetail.glint === 1 &&
+      emblemDetail.animated === 'cardEmblemSway',
+    JSON.stringify(emblemDetail),
+  );
+  await shot(host, '06a-house-ornaments.png');
   const keyCard = host.locator('.hand-card[aria-label^="Anahtar Kartı"]');
   check('Key card is visible in hand', (await keyCard.count()) === 1);
   await keyCard.click();

@@ -99,6 +99,25 @@ async function stopTimerProbe(page, key) {
   }, key);
 }
 
+// Everything an opponent can actually observe on their own page. Used to prove
+// that a secret swap changes literally nothing visible for them.
+async function readOpponentView(page) {
+  return page.evaluate(() => {
+    const bar = document.querySelector('.turn-timer__bar');
+    const deckChip = [...document.querySelectorAll('.status-chip')].find((el) => (el.textContent || '').includes('Deste:'));
+    return {
+      log: [...document.querySelectorAll('.game-log .log-list__item')].map((el) => el.textContent || ''),
+      hand: [...document.querySelectorAll('.hand-card')].map((el) => el.getAttribute('aria-label')),
+      opponents: [...document.querySelectorAll('.opponent-count')].map((el) => (el.textContent || '').replace(/\s+/g, ' ').trim()),
+      deck: deckChip ? (deckChip.textContent || '').replace(/\s+/g, ' ').trim() : '',
+      mine: Boolean(document.querySelector('.turn-timer.is-mine')),
+      frozen: Boolean(document.querySelector('.turn-timer--frozen')),
+      timer: bar ? Number(bar.getAttribute('aria-valuenow')) : null,
+      godNodes: document.querySelectorAll('[class*="god-"]').length,
+    };
+  });
+}
+
 async function createRoom(context, label, name, houseIndex = 0) {
   const page = await context.newPage();
   watch(page, label);
@@ -485,6 +504,275 @@ try {
   check('Time control resets automatically once the turn ends', resetAfter.label.includes('×1') && resetAfter.active === 0 && resetAfter.enabled === false, JSON.stringify(resetAfter));
   await shot(host, '33-god-after-fast.png');
 
+  console.log("A6) Hand↔deck swap during the opponent's turn: no turn needed and no visible trace");
+  await setScenario(host, {
+    color: 'red',
+    current: 1, // Dilan (guest) is playing, Mancho is not allowed to draw right now
+    top: { id: 'topS', type: 'number', color: 'red', value: '5' },
+    hands: [
+      [
+        { id: 'm-blue', type: 'number', color: 'blue', value: '1' },
+        { id: 'm-red', type: 'number', color: 'red', value: '9' },
+        { id: 'm-green', type: 'number', color: 'green', value: '3' },
+      ],
+      [
+        { id: 'd-red', type: 'number', color: 'red', value: '2' },
+        { id: 'd-blue', type: 'number', color: 'blue', value: '4' },
+      ],
+    ],
+    deck: [
+      { id: 'ds-green', type: 'number', color: 'green', value: '4' },
+      { id: 'ds-hogwarts', type: 'hogwarts', color: null },
+      { id: 'ds-voldemort', type: 'voldemort', color: null },
+      { id: 'ds-top', type: 'number', color: 'blue', value: '6' },
+    ],
+    logText: 'Sıra Dilan oyuncusunda.',
+  });
+  await guest.waitForFunction(() => document.querySelector('.turn-timer.is-mine') !== null, null, { timeout: 4000 });
+  await host.waitForTimeout(350);
+  if ((await host.locator('.god-panel').count()) === 0) {
+    await host.locator('.god-toggle').click();
+    await host.waitForSelector('.god-panel', { timeout: 3000 });
+  }
+  await host.getByRole('tab', { name: 'Desteden Çek' }).click();
+  await host.waitForSelector('.god-deck-grid:not(.god-deck-grid--swap)', { timeout: 3000 });
+  const drawLocked = {
+    disabled: await host.locator('.god-deck-grid .god-deck-card').first().isDisabled(),
+    hint: await host.locator('.god-panel .god-hint').first().innerText(),
+  };
+  check(
+    "Draw mode still waits for Mancho's turn (deck cards locked with a neutral hint)",
+    drawLocked.disabled && drawLocked.hint.includes('sıranı bekle'),
+    JSON.stringify(drawLocked),
+  );
+  await host.getByRole('tab', { name: 'Kart Değiştir' }).click();
+  await host.waitForSelector('.god-hand-row', { timeout: 3000 });
+  const beforeSwapRoom = await host.evaluate(() => {
+    const r = window.__dilanRoom.room;
+    return {
+      currentIndex: r.currentIndex,
+      turnDeadline: r.turnDeadline,
+      log: r.log.map((l) => l.text),
+      lastMoveId: r.lastMove?.id ?? null,
+      discard: r.discard.map((c) => c.id),
+      manchoHand: r.players[0].hand.map((c) => c.id),
+      deck: r.deck.map((c) => c.id),
+    };
+  });
+  const beforeOppView = await readOpponentView(guest);
+  const swapModeUi = {
+    hand: await host.locator('.god-hand-card').count(),
+    deck: await host.locator('.god-deck-grid--swap .god-deck-card').count(),
+    handCardsEnabled: await host.locator('.god-hand-card').first().isEnabled(),
+  };
+  check(
+    "Swap mode lists Mancho's hand and the deck and is unlocked even though it is Dilan's turn",
+    swapModeUi.hand === 3 && swapModeUi.deck === 4 && swapModeUi.handCardsEnabled,
+    JSON.stringify(swapModeUi),
+  );
+  await host.locator('.god-hand-card[data-hand-card-id="m-blue"]').click();
+  await host.waitForTimeout(120);
+  const pickState = {
+    pressed: await host.locator('.god-hand-card[data-hand-card-id="m-blue"]').getAttribute('aria-pressed'),
+    status: await host.locator('.god-swap-status').innerText(),
+  };
+  check(
+    'Selecting a hand card highlights it and asks for a deck card',
+    pickState.pressed === 'true' && pickState.status.includes('desteden'),
+    JSON.stringify(pickState),
+  );
+  await shot(host, '37-god-swap-picked.png');
+  await host.locator('.god-deck-grid--swap .god-deck-card[data-card-id="ds-voldemort"]').click();
+  await host.waitForFunction(
+    () => {
+      const r = window.__dilanRoom.room;
+      return r.players[0].hand.some((c) => c.id === 'ds-voldemort') && r.deck.some((c) => c.id === 'm-blue');
+    },
+    null,
+    { timeout: 4000 },
+  );
+  await host.waitForTimeout(450);
+  const afterSwapRoom = await host.evaluate(() => {
+    const r = window.__dilanRoom.room;
+    return {
+      phase: r.phase,
+      currentIndex: r.currentIndex,
+      turnDeadline: r.turnDeadline,
+      log: r.log.map((l) => l.text),
+      lastMoveId: r.lastMove?.id ?? null,
+      discard: r.discard.map((c) => c.id),
+      manchoHand: r.players[0].hand.map((c) => c.id),
+      manchoCount: r.players[0].hand.length,
+      deck: r.deck.map((c) => c.id),
+    };
+  });
+  const afterOppView = await readOpponentView(guest);
+  check(
+    "Swap trades Mancho's hand card with the chosen deck card in place (counts never change)",
+    afterSwapRoom.manchoHand.join(',') === 'ds-voldemort,m-red,m-green' &&
+      afterSwapRoom.deck.join(',') === 'ds-green,ds-hogwarts,m-blue,ds-top' &&
+      afterSwapRoom.manchoCount === 3 &&
+      afterSwapRoom.deck.length === 4,
+    JSON.stringify(afterSwapRoom),
+  );
+  check(
+    'Swap needs no turn: Dilan is still playing and deadline, discard, log and last move are frozen',
+    afterSwapRoom.phase === 'playing' &&
+      afterSwapRoom.currentIndex === 1 &&
+      afterSwapRoom.turnDeadline === beforeSwapRoom.turnDeadline &&
+      afterSwapRoom.lastMoveId === beforeSwapRoom.lastMoveId &&
+      afterSwapRoom.discard.join(',') === 'topS' &&
+      afterSwapRoom.log.join('|') === beforeSwapRoom.log.join('|'),
+    JSON.stringify({ before: beforeSwapRoom, after: afterSwapRoom }),
+  );
+  check(
+    "Opponent's visible view is identical (log, hand, opponent counts, deck counter, turn, timer ownership, zero god DOM)",
+    JSON.stringify(afterOppView.log) === JSON.stringify(beforeOppView.log) &&
+      JSON.stringify(afterOppView.hand) === JSON.stringify(beforeOppView.hand) &&
+      JSON.stringify(afterOppView.opponents) === JSON.stringify(beforeOppView.opponents) &&
+      afterOppView.deck === beforeOppView.deck &&
+      afterOppView.deck.includes('Deste: 4') &&
+      afterOppView.mine === true &&
+      afterOppView.frozen === false &&
+      afterOppView.godNodes === 0 &&
+      (afterOppView.timer ?? 0) > 0,
+    JSON.stringify({ beforeOppView, afterOppView }),
+  );
+  const swapPanelAfter = {
+    open: await host.locator('.god-panel').count(),
+    handIds: await host.locator('.god-hand-row .god-hand-card').evaluateAll((els) => els.map((el) => el.getAttribute('data-hand-card-id'))),
+    deckOld: await host.locator('.god-deck-grid--swap .god-deck-card[data-card-id="m-blue"]').count(),
+    deckChosen: await host.locator('.god-deck-grid--swap .god-deck-card[data-card-id="ds-voldemort"]').count(),
+  };
+  check(
+    "Mancho's panel stays open in swap mode and reflects the new hand and deck instantly",
+    swapPanelAfter.open === 1 &&
+      swapPanelAfter.handIds.includes('ds-voldemort') &&
+      !swapPanelAfter.handIds.includes('m-blue') &&
+      swapPanelAfter.deckOld === 1 &&
+      swapPanelAfter.deckChosen === 0,
+    JSON.stringify(swapPanelAfter),
+  );
+
+  console.log('A6b) Picking the deck card first works too');
+  await host.locator('.god-deck-grid--swap .god-deck-card[data-card-id="ds-hogwarts"]').click();
+  await host.waitForTimeout(120);
+  const deckFirst = {
+    pressed: await host.locator('.god-deck-grid--swap .god-deck-card[data-card-id="ds-hogwarts"]').getAttribute('aria-pressed'),
+    status: await host.locator('.god-swap-status').innerText(),
+  };
+  check('A deck card can be picked first and then asks for a hand card', deckFirst.pressed === 'true' && deckFirst.status.includes('elinden'), JSON.stringify(deckFirst));
+  await host.locator('.god-hand-card[data-hand-card-id="m-green"]').click();
+  await host.waitForFunction(
+    () => {
+      const r = window.__dilanRoom.room;
+      return r.players[0].hand.some((c) => c.id === 'ds-hogwarts') && r.deck.some((c) => c.id === 'm-green');
+    },
+    null,
+    { timeout: 4000 },
+  );
+  await host.waitForTimeout(300);
+  const reverseSwap = await host.evaluate(() => {
+    const r = window.__dilanRoom.room;
+    return {
+      manchoHand: r.players[0].hand.map((c) => c.id),
+      deck: r.deck.map((c) => c.id),
+      currentIndex: r.currentIndex,
+      turnDeadline: r.turnDeadline,
+      log: r.log.map((l) => l.text),
+    };
+  });
+  const reverseOppView = await readOpponentView(guest);
+  check(
+    'Deck-first swap also lands instantly, still without touching the turn, log or opponent view',
+    reverseSwap.manchoHand.join(',') === 'ds-voldemort,m-red,ds-hogwarts' &&
+      reverseSwap.deck.join(',') === 'ds-green,m-green,m-blue,ds-top' &&
+      reverseSwap.currentIndex === 1 &&
+      reverseSwap.log.join('|') === beforeSwapRoom.log.join('|') &&
+      reverseSwap.turnDeadline === beforeSwapRoom.turnDeadline &&
+      JSON.stringify(reverseOppView.log) === JSON.stringify(beforeOppView.log) &&
+      JSON.stringify(reverseOppView.opponents) === JSON.stringify(beforeOppView.opponents) &&
+      reverseOppView.deck === beforeOppView.deck &&
+      reverseOppView.godNodes === 0,
+    JSON.stringify({ reverseSwap, reverseOppView }),
+  );
+  await shot(host, '37b-god-swap-done.png');
+
+  console.log('A7) Swapping during a frozen turn keeps the ice, the turn and the timer untouched');
+  await setScenario(host, {
+    color: 'red',
+    current: 0,
+    top: { id: 'topF2', type: 'number', color: 'red', value: '5' },
+    hands: [
+      [
+        { id: 'mf-red9', type: 'number', color: 'red', value: '9' },
+        { id: 'mf-blue', type: 'number', color: 'blue', value: '2' },
+      ],
+      [
+        { id: 'df-red', type: 'number', color: 'red', value: '2' },
+        { id: 'df-blue', type: 'number', color: 'blue', value: '3' },
+      ],
+    ],
+    deck: [
+      { id: 'fd-green', type: 'number', color: 'green', value: '4' },
+      { id: 'fd-hogwarts', type: 'hogwarts', color: null },
+      { id: 'fd-top', type: 'number', color: 'blue', value: '6' },
+    ],
+    logText: 'Zaman denemesi.',
+  });
+  await setDeadline(host, 1500);
+  await host.waitForTimeout(200);
+  await host.locator('.god-time-freeze').click();
+  await host.waitForTimeout(250);
+  check(
+    'Freeze is active before the frozen swap',
+    (await host.locator('.turn-timer--frozen').count()) === 1 && (await host.locator('.god-time-freeze.is-active').count()) === 1,
+  );
+  await host.locator('.god-hand-card[data-hand-card-id="mf-blue"]').click();
+  await host.locator('.god-deck-grid--swap .god-deck-card[data-card-id="fd-hogwarts"]').click();
+  await host.waitForFunction(
+    () => {
+      const r = window.__dilanRoom.room;
+      return r.players[0].hand.some((c) => c.id === 'fd-hogwarts') && r.deck.some((c) => c.id === 'mf-blue');
+    },
+    null,
+    { timeout: 4000 },
+  );
+  await host.waitForTimeout(2200); // way past the original 1.5s deadline
+  const frozenSwap = await host.evaluate(() => {
+    const r = window.__dilanRoom.room;
+    return {
+      phase: r.phase,
+      currentIndex: r.currentIndex,
+      mancho: r.players[0].hand.map((c) => c.id),
+      deck: r.deck.map((c) => c.id),
+      log: r.log.map((l) => l.text),
+    };
+  });
+  const frozenSwapUi = {
+    hostFrozen: await host.locator('.turn-timer--frozen').count(),
+    freezeBtn: await host.locator('.god-time-freeze.is-active').count(),
+    guestFrozen: await guest.locator('.turn-timer--frozen').count(),
+    guestSecret: await guest.locator('[class*="god-"]').count(),
+    guestTimer: await readTimer(guest),
+  };
+  check(
+    'A swap during a frozen turn keeps the ice, the turn and the timer exactly as they were',
+    frozenSwap.phase === 'playing' &&
+      frozenSwap.currentIndex === 0 &&
+      frozenSwap.mancho.join(',') === 'mf-red9,fd-hogwarts' &&
+      frozenSwap.deck.join(',') === 'fd-green,mf-blue,fd-top' &&
+      frozenSwap.log.length === 1 &&
+      frozenSwapUi.hostFrozen === 1 &&
+      frozenSwapUi.freezeBtn === 1 &&
+      frozenSwapUi.guestFrozen === 0 &&
+      frozenSwapUi.guestSecret === 0 &&
+      (frozenSwapUi.guestTimer.value ?? 0) > 0,
+    JSON.stringify({ frozenSwap, frozenSwapUi }),
+  );
+  await host.locator('.god-time-freeze').click();
+  await host.waitForTimeout(200);
+
   // =========================================================================
   // B) Mancho is the guest, Dilan is the host
   // =========================================================================
@@ -690,6 +978,134 @@ try {
     manchoReset,
   );
   await shot(mancho, '36-god-guest-after.png');
+
+  console.log("B4) Guest Mancho swaps hand↔deck cards during the host's turn, invisibly");
+  await setScenario(hostB, {
+    color: 'red',
+    current: 0, // host Dilan's turn: guest Mancho swaps without waiting
+    top: { id: 'topB4', type: 'number', color: 'red', value: '5' },
+    hands: [
+      [
+        { id: 'hb-red', type: 'number', color: 'red', value: '9' },
+        { id: 'hb-blue', type: 'number', color: 'blue', value: '4' },
+      ],
+      [
+        { id: 'gb-blue', type: 'number', color: 'blue', value: '1' },
+        { id: 'gb-green', type: 'number', color: 'green', value: '2' },
+      ],
+    ],
+    deck: [
+      { id: 'gb-deck-green', type: 'number', color: 'green', value: '4' },
+      { id: 'gb-deck-hogwarts', type: 'hogwarts', color: null },
+      { id: 'gb-deck-voldemort', type: 'voldemort', color: null },
+      { id: 'gb-deck-top', type: 'number', color: 'blue', value: '6' },
+    ],
+    logText: 'Sıra Dilan oyuncusunda.',
+  });
+  await hostB.waitForFunction(() => document.querySelector('.turn-timer.is-mine') !== null, null, { timeout: 4000 });
+  await hostB.waitForTimeout(350);
+  if ((await mancho.locator('.god-panel').count()) === 0) {
+    await mancho.locator('.god-toggle').click();
+    await mancho.waitForSelector('.god-panel', { timeout: 3000 });
+  }
+  await mancho.getByRole('tab', { name: 'Kart Değiştir' }).click();
+  await mancho.waitForSelector('.god-hand-row', { timeout: 3000 });
+  const beforeB4 = await hostB.evaluate(() => {
+    const r = window.__dilanRoom.room;
+    return {
+      currentIndex: r.currentIndex,
+      turnDeadline: r.turnDeadline,
+      log: r.log.map((l) => l.text),
+      lastMoveId: r.lastMove?.id ?? null,
+      deck: r.deck.map((c) => c.id),
+      mancho: r.players[1].hand.map((c) => c.id),
+      discard: r.discard.map((c) => c.id),
+    };
+  });
+  const beforeB4View = await readOpponentView(hostB);
+  const guestSwapUi = {
+    hand: await mancho.locator('.god-hand-card').count(),
+    deck: await mancho.locator('.god-deck-grid--swap .god-deck-card').count(),
+    hostSecret: await hostB.locator('[class*="god-"]').count(),
+  };
+  check(
+    "Guest Mancho can open swap mode during Dilan's turn while Dilan has zero secret DOM",
+    guestSwapUi.hand === 2 && guestSwapUi.deck === 4 && guestSwapUi.hostSecret === 0,
+    JSON.stringify(guestSwapUi),
+  );
+  await mancho.locator('.god-hand-card[data-hand-card-id="gb-blue"]').click();
+  await mancho.locator('.god-deck-grid--swap .god-deck-card[data-card-id="gb-deck-voldemort"]').click();
+  await hostB.waitForFunction(
+    () => {
+      const r = window.__dilanRoom.room;
+      return r.players[1].hand.some((c) => c.id === 'gb-deck-voldemort') && r.deck.some((c) => c.id === 'gb-blue');
+    },
+    null,
+    { timeout: 5000 },
+  );
+  await hostB.waitForTimeout(450);
+  const afterB4 = await hostB.evaluate(() => {
+    const r = window.__dilanRoom.room;
+    return {
+      phase: r.phase,
+      currentIndex: r.currentIndex,
+      turnDeadline: r.turnDeadline,
+      log: r.log.map((l) => l.text),
+      lastMoveId: r.lastMove?.id ?? null,
+      deck: r.deck.map((c) => c.id),
+      mancho: r.players[1].hand.map((c) => c.id),
+      discard: r.discard.map((c) => c.id),
+    };
+  });
+  const afterB4View = await readOpponentView(hostB);
+  check(
+    'Guest-chosen swap reaches the host engine: exact card exchange, same hand/deck sizes',
+    afterB4.mancho.join(',') === 'gb-deck-voldemort,gb-green' &&
+      afterB4.deck.join(',') === 'gb-deck-green,gb-deck-hogwarts,gb-blue,gb-deck-top' &&
+      afterB4.mancho.length === 2 &&
+      afterB4.deck.length === 4,
+    JSON.stringify(afterB4),
+  );
+  check(
+    'Host turn, deadline, discard, log and last move are untouched by the guest swap',
+    afterB4.phase === 'playing' &&
+      afterB4.currentIndex === 0 &&
+      afterB4.turnDeadline === beforeB4.turnDeadline &&
+      afterB4.lastMoveId === beforeB4.lastMoveId &&
+      afterB4.discard.join(',') === 'topB4' &&
+      afterB4.log.join('|') === beforeB4.log.join('|'),
+    JSON.stringify({ beforeB4, afterB4 }),
+  );
+  check(
+    "Host Dilan's visible view is identical before and after the guest swap",
+    JSON.stringify(afterB4View.log) === JSON.stringify(beforeB4View.log) &&
+      JSON.stringify(afterB4View.hand) === JSON.stringify(beforeB4View.hand) &&
+      JSON.stringify(afterB4View.opponents) === JSON.stringify(beforeB4View.opponents) &&
+      afterB4View.deck === beforeB4View.deck &&
+      afterB4View.deck.includes('Deste: 4') &&
+      afterB4View.mine === true &&
+      afterB4View.frozen === false &&
+      afterB4View.godNodes === 0 &&
+      (afterB4View.timer ?? 0) > 0,
+    JSON.stringify({ beforeB4View, afterB4View }),
+  );
+  const guestPanelB4 = {
+    open: await mancho.locator('.god-panel').count(),
+    hand: await mancho.locator('.god-hand-row .god-hand-card').evaluateAll((els) => els.map((el) => el.getAttribute('data-hand-card-id'))),
+    deckOld: await mancho.locator('.god-deck-grid--swap .god-deck-card[data-card-id="gb-blue"]').count(),
+    deckChosen: await mancho.locator('.god-deck-grid--swap .god-deck-card[data-card-id="gb-deck-voldemort"]').count(),
+  };
+  check(
+    "Guest Mancho's panel stays open and shows the updated hand and deck",
+    guestPanelB4.open === 1 &&
+      guestPanelB4.hand.includes('gb-deck-voldemort') &&
+      !guestPanelB4.hand.includes('gb-blue') &&
+      guestPanelB4.deckOld === 1 &&
+      guestPanelB4.deckChosen === 0,
+    JSON.stringify(guestPanelB4),
+  );
+  await mancho.waitForTimeout(200);
+  await shot(mancho, '38-god-guest-swap.png');
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\nSUMMARY: ${results.length - failed.length}/${results.length} checks passed`);

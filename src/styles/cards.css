@@ -71,95 +71,240 @@
 }
 
 /* Hogwarts house ornaments on the four classic UNO colours:
-   red = Gryffindor, green = Slytherin, yellow = Hufflepuff, blue = Ravenclaw. */
+   red = Gryffindor, green = Slytherin, yellow = Hufflepuff, blue = Ravenclaw.
+   Each coloured card gets an engraved house pattern, a filigree double frame
+   and two large animated corner medallions around the house shield. */
 
 .card-color-red .card-face__inner {
-  --house-line: rgba(184, 35, 47, 0.38);
   background: linear-gradient(155deg, #fffdf8 0%, #fbf0e9 55%, #f1ddcf 100%);
 }
 
 .card-color-yellow .card-face__inner {
-  --house-line: rgba(196, 143, 15, 0.42);
   background: linear-gradient(155deg, #fffdf4 0%, #fbf4dd 55%, #f2e4bf 100%);
 }
 
 .card-color-green .card-face__inner {
-  --house-line: rgba(28, 122, 85, 0.34);
   background: linear-gradient(155deg, #fafffb 0%, #edf8f2 55%, #d8ede2 100%);
 }
 
 .card-color-blue .card-face__inner {
-  --house-line: rgba(44, 95, 179, 0.34);
   background: linear-gradient(155deg, #fafcff 0%, #eef3fc 55%, #dbe5f6 100%);
-}
-
-.card-color-red .card-face__inner::after,
-.card-color-yellow .card-face__inner::after,
-.card-color-green .card-face__inner::after,
-.card-color-blue .card-face__inner::after {
-  content: '';
-  position: absolute;
-  inset: 2.7cqw;
-  z-index: 1;
-  border-radius: 3.8cqw;
-  border: 0.5cqw solid var(--house-line);
-  box-shadow: inset 0 0 0 0.35cqw rgba(255, 255, 255, 0.45);
-  pointer-events: none;
 }
 
 .card-house-pattern {
   position: absolute;
   inset: 0;
   z-index: 0;
-  opacity: 0.62;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
-.card-house-pattern--gryffindor {
-  background:
-    repeating-linear-gradient(45deg, transparent 0 13cqw, rgba(184, 35, 47, 0.08) 13cqw 14cqw),
-    repeating-linear-gradient(-45deg, transparent 0 13cqw, rgba(184, 35, 47, 0.08) 13cqw 14cqw);
-}
-
-.card-house-pattern--slytherin {
-  background:
-    repeating-linear-gradient(60deg, transparent 0 9cqw, rgba(28, 122, 85, 0.085) 9cqw 10cqw),
-    radial-gradient(circle at 20% 20%, rgba(211, 222, 216, 0.22) 0 0.7cqw, transparent 0.8cqw);
-  background-size: auto, 16cqw 16cqw;
-}
-
-.card-house-pattern--hufflepuff {
-  background:
-    radial-gradient(circle at 25% 25%, rgba(232, 179, 36, 0.18) 0 1cqw, transparent 1.1cqw),
-    radial-gradient(circle at 75% 75%, rgba(47, 42, 34, 0.09) 0 0.8cqw, transparent 0.9cqw);
-  background-size: 18cqw 18cqw;
-}
-
-.card-house-pattern--ravenclaw {
-  background:
-    repeating-linear-gradient(0deg, transparent 0 10cqw, rgba(44, 95, 179, 0.08) 10cqw 10.7cqw),
-    repeating-linear-gradient(90deg, transparent 0 10cqw, rgba(44, 95, 179, 0.08) 10cqw 10.7cqw);
+.card-house-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .card-house-ornament {
   position: absolute;
   z-index: 2;
-  width: 15.5cqw;
-  height: 18.5cqw;
-  opacity: 0.96;
-  filter: drop-shadow(0 0.5cqw 0.8cqw rgba(40, 20, 10, 0.3));
+  width: 25.5cqw;
+  height: 29.75cqw;
   pointer-events: none;
+  filter: drop-shadow(0 0.9cqw 1.2cqw rgba(32, 12, 12, 0.4));
+  transition: filter 0.25s ease;
 }
 
 .card-house-ornament--tr {
-  top: 4.4cqw;
-  right: 3.8cqw;
+  top: 2.8cqw;
+  right: 2.2cqw;
 }
 
 .card-house-ornament--bl {
-  bottom: 4.4cqw;
-  left: 3.8cqw;
+  bottom: 2.8cqw;
+  left: 2.2cqw;
   transform: rotate(180deg);
+}
+
+.uno-card:hover .card-house-ornament {
+  filter: brightness(1.12) saturate(1.12) drop-shadow(0 0.9cqw 1.6cqw rgba(32, 12, 12, 0.48));
+}
+
+.card-house-ornament .house-emblem {
+  animation: cardEmblemSway 5.6s ease-in-out infinite alternate;
+}
+
+.house-emblem {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.house-emblem__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.house-emblem__crest {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 56%;
+  aspect-ratio: 64 / 72;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 1.2cqw 1.6cqw rgba(24, 8, 12, 0.48));
+}
+
+.house-emblem__crest .house-crest {
+  width: 100%;
+  height: 100%;
+}
+
+.house-emblem__halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cardEmblemHalo 3.9s ease-in-out infinite alternate;
+}
+
+.house-emblem__rays {
+  transform-box: view-box;
+  transform-origin: 60px 66px;
+  animation: cardEmblemSpin 34s linear infinite;
+}
+
+.house-emblem__star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cardEmblemTwinkle 2.8s ease-in-out infinite;
+}
+
+.house-emblem__star--2 {
+  animation-delay: -0.75s;
+}
+
+.house-emblem__star--3 {
+  animation-delay: -1.5s;
+}
+
+.house-emblem__star--4 {
+  animation-delay: -2.1s;
+}
+
+.house-emblem__spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cardEmblemTwinkle 3.4s ease-in-out infinite;
+}
+
+.house-emblem__spark--2 {
+  animation-delay: -1.1s;
+}
+
+.house-emblem__spark--3 {
+  animation-delay: -2.2s;
+}
+
+.card-house-glint {
+  position: absolute;
+  top: -25%;
+  bottom: -25%;
+  left: 0;
+  z-index: 2;
+  width: 34%;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 42%,
+    rgba(255, 251, 236, 0.72) 50%,
+    rgba(255, 255, 255, 0.34) 58%,
+    transparent 100%
+  );
+  transform: translateX(-160%) skewX(-18deg);
+  opacity: 0;
+  pointer-events: none;
+  animation: cardHouseGlint 6.8s ease-in-out infinite;
+  animation-delay: var(--glint-delay, -1s);
+}
+
+@keyframes cardEmblemSway {
+  from {
+    transform: translateY(0.5cqw) rotate(-1.4deg) scale(0.985);
+  }
+  to {
+    transform: translateY(-0.9cqw) rotate(1.4deg) scale(1.025);
+  }
+}
+
+@keyframes cardEmblemHalo {
+  from {
+    opacity: 0.66;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes cardEmblemSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes cardEmblemTwinkle {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.7) rotate(-8deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(14deg);
+  }
+}
+
+@keyframes cardHouseGlint {
+  0%,
+  58% {
+    transform: translateX(-160%) skewX(-18deg);
+    opacity: 0;
+  }
+  64% {
+    opacity: 0.8;
+  }
+  84% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(440%) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+/* Tiny cards (the 50px secret deck picker, opponent piles, previews) keep the
+   full artwork but skip the continuous animations to stay light on slow
+   phones. Hand and table cards (58–104px) always keep their effects. */
+@container (max-width: 54px) {
+  .house-emblem,
+  .house-emblem *,
+  .card-house-glint {
+    animation: none !important;
+  }
+}
+
+.god-panel .house-emblem,
+.god-panel .house-emblem *,
+.god-panel .card-house-glint {
+  animation: none !important;
 }
 
 .house-crest {
